@@ -84,7 +84,7 @@ class _ConnectionsScreenState extends ConsumerState<ConnectionsScreen> {
       builder: (ctx) => AlertDialog(
         title: Text('Connect $platformName'),
         content: Text(
-            'To connect your $platformName account, please visit marko-agent.ai/settings/connections on a desktop browser.'),
+            'To connect your $platformName account, please visit zupapost.ai/settings/connections on a desktop browser.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -125,7 +125,7 @@ class _ConnectionsScreenState extends ConsumerState<ConnectionsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Connect your social accounts to post directly from MARKO.',
+                    'Connect your social accounts to post directly from ZUPA.',
                     style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface
                             .withValues(alpha: 0.6)),

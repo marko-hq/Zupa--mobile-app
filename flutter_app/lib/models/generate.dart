@@ -290,6 +290,36 @@ class UnifiedImage {
       );
 }
 
+class GenerationHistoryEntry {
+  final String id;
+  final DateTime timestamp;
+  final String promptText;
+  final List<String> platforms;
+  final List<PlatformPostWithVariations> posts;
+  final List<UnifiedImage> images;
+  final Map<String, int> platformImageRecommendations;
+  final bool isDuplicate;
+  final Map<String, String> analysis;
+  final List<String> principlesUsed;
+  final Map<String, int> selectedVariationIndices;
+  final Map<String, AIGeneratedImage?> aiGeneratedImages;
+
+  const GenerationHistoryEntry({
+    required this.id,
+    required this.timestamp,
+    required this.promptText,
+    required this.platforms,
+    required this.posts,
+    required this.images,
+    required this.platformImageRecommendations,
+    required this.isDuplicate,
+    required this.analysis,
+    required this.principlesUsed,
+    required this.selectedVariationIndices,
+    required this.aiGeneratedImages,
+  });
+}
+
 class GenerationState {
   final bool isStreaming;
   final List<PlatformPostWithVariations> posts;
@@ -303,6 +333,7 @@ class GenerationState {
   final Map<String, AIGeneratedImage?> aiGeneratedImages; // keyed by platform
   final Map<String, bool> aiImageLoading;
   final Map<String, String?> aiImageError;
+  final List<GenerationHistoryEntry> history;
 
   const GenerationState({
     this.isStreaming = false,
@@ -317,6 +348,7 @@ class GenerationState {
     this.aiGeneratedImages = const {},
     this.aiImageLoading = const {},
     this.aiImageError = const {},
+    this.history = const [],
   });
 
   GenerationState copyWith({
@@ -332,6 +364,7 @@ class GenerationState {
     Map<String, AIGeneratedImage?>? aiGeneratedImages,
     Map<String, bool>? aiImageLoading,
     Map<String, String?>? aiImageError,
+    List<GenerationHistoryEntry>? history,
   }) =>
       GenerationState(
         isStreaming: isStreaming ?? this.isStreaming,
@@ -348,6 +381,7 @@ class GenerationState {
         aiGeneratedImages: aiGeneratedImages ?? this.aiGeneratedImages,
         aiImageLoading: aiImageLoading ?? this.aiImageLoading,
         aiImageError: aiImageError ?? this.aiImageError,
+        history: history ?? this.history,
       );
 }
 

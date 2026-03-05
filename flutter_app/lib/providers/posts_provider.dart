@@ -200,7 +200,13 @@ class GenerationNotifier extends Notifier<GenerationState> {
 
   Future<void> generate(GenerateRequest request) async {
     _lastRequest = request;
-    state = const GenerationState(isStreaming: true);
+    final prevAiImages = state.aiGeneratedImages;
+    final currentHistory = state.history;
+    state = GenerationState(
+      isStreaming: true,
+      aiGeneratedImages: prevAiImages,
+      history: currentHistory,
+    );
 
     await _sse.generate(
       request: request,
@@ -233,14 +239,17 @@ class GenerationNotifier extends Notifier<GenerationState> {
             images: images ?? [],
             isDuplicate: true,
             selectedVariationIndices: indices,
+            aiGeneratedImages: state.aiGeneratedImages,
+            history: state.history,
           );
         },
         onComplete: (analysis, principles) {
-          state = state.copyWith(
+          final completedState = state.copyWith(
             isStreaming: false,
             analysis: analysis,
             principlesUsed: principles,
           );
+          _pushToHistory(completedState);
         },
         onError: (error) {
           state = state.copyWith(isStreaming: false, error: error);
@@ -421,6 +430,41 @@ class GenerationNotifier extends Notifier<GenerationState> {
     }
   }
 
+  void _pushToHistory(GenerationState completedState) {
+    if (completedState.posts.isEmpty || _lastRequest == null) return;
+    final entry = GenerationHistoryEntry(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      timestamp: DateTime.now(),
+      promptText: _lastRequest!.text,
+      platforms: _lastRequest!.platforms,
+      posts: completedState.posts,
+      images: completedState.images,
+      platformImageRecommendations: completedState.platformImageRecommendations,
+      isDuplicate: completedState.isDuplicate,
+      analysis: completedState.analysis,
+      principlesUsed: completedState.principlesUsed,
+      selectedVariationIndices: completedState.selectedVariationIndices,
+      aiGeneratedImages: completedState.aiGeneratedImages,
+    );
+    state = completedState.copyWith(
+      history: [entry, ...completedState.history].take(5).toList(),
+    );
+  }
+
+  void restoreFromHistory(GenerationHistoryEntry entry) {
+    state = GenerationState(
+      posts: entry.posts,
+      images: entry.images,
+      platformImageRecommendations: entry.platformImageRecommendations,
+      isDuplicate: entry.isDuplicate,
+      analysis: entry.analysis,
+      principlesUsed: entry.principlesUsed,
+      selectedVariationIndices: entry.selectedVariationIndices,
+      aiGeneratedImages: entry.aiGeneratedImages,
+      history: state.history,
+    );
+  }
+
   void cancel() {
     _sse.cancel();
     state = state.copyWith(isStreaming: false);
@@ -428,7 +472,7 @@ class GenerationNotifier extends Notifier<GenerationState> {
 
   void reset() {
     _sse.cancel();
-    state = const GenerationState();
+    state = GenerationState(history: state.history);
   }
 }
 

@@ -8,8 +8,8 @@ import '../../providers/preferences_provider.dart';
 import '../../providers/prompt_provider.dart';
 import '../../providers/workspace_provider.dart';
 import '../../services/api_service.dart';
-import '../../widgets/common/marko_button.dart';
-import '../../widgets/common/marko_text_field.dart';
+import '../../widgets/common/zupa_button.dart';
+import '../../widgets/common/zupa_text_field.dart';
 import '../../widgets/common/error_snackbar.dart';
 import '../../widgets/generate/platform_selector.dart';
 import '../../widgets/generate/tone_selector.dart';
@@ -128,7 +128,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           _imageMode == ImageMode.aiGenerate ? _imageStylePref : null,
     );
 
-    ref.read(generationProvider.notifier).reset();
     if (mounted) context.push('/generate/result');
     await ref.read(generationProvider.notifier).generate(request);
   }
@@ -172,15 +171,11 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     final isGenerating = ref.watch(generationProvider).isStreaming;
     final promptState = ref.watch(promptProvider);
 
-    // Init prefs once they load
-    if (!_prefsLoaded) {
-      final prefs = ref.watch(preferencesProvider).preferences;
-      if (prefs != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _initFromPreferences();
-        });
-      }
-    }
+    // Init prefs once they load — use ref.listen so it fires at most once
+    // per provider change, between frames, not mid-paint via addPostFrameCallback.
+    ref.listen(preferencesProvider, (_, __) {
+      if (!_prefsLoaded) _initFromPreferences();
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -217,7 +212,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Prompt input
-              MarkoTextField(
+              ZupaTextField(
                 label: 'What do you want to post about?',
                 hint:
                     'e.g. "Announce our new product launch with excitement and urgency"',
@@ -452,7 +447,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
               const SizedBox(height: 24),
 
               // Generate button
-              MarkoButton(
+              ZupaButton(
                 label: isGenerating ? 'Generating...' : 'Generate Posts',
                 isLoading: isGenerating,
                 onPressed: isGenerating ? null : _generate,

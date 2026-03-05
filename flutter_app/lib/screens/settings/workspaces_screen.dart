@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
 import '../../providers/workspace_provider.dart';
-import '../../widgets/common/marko_button.dart';
+import '../../widgets/common/zupa_button.dart';
 import '../../widgets/common/error_snackbar.dart';
 
 class WorkspacesScreen extends ConsumerWidget {
@@ -163,7 +163,7 @@ class _EmptyWorkspaces extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            MarkoButton(label: 'Create Workspace', onPressed: onCreate),
+            ZupaButton(label: 'Create Workspace', onPressed: onCreate),
           ],
         ),
       ),

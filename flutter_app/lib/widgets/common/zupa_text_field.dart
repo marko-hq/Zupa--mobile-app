@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class MarkoTextField extends StatelessWidget {
+class ZupaTextField extends StatelessWidget {
   final String label;
   final String? hint;
   final String? error;
@@ -18,7 +18,7 @@ class MarkoTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final FocusNode? focusNode;
 
-  const MarkoTextField({
+  const ZupaTextField({
     super.key,
     required this.label,
     this.hint,

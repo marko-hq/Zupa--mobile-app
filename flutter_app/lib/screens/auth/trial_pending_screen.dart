@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/common/marko_button.dart';
+import '../../widgets/common/zupa_button.dart';
 
 class TrialPendingScreen extends ConsumerWidget {
   const TrialPendingScreen({super.key});
@@ -64,21 +64,21 @@ class TrialPendingScreen extends ConsumerWidget {
                     _InfoRow(
                         icon: Icons.security,
                         text:
-                            'This helps us prevent trial abuse and keep MARKO fair'),
+                            'This helps us prevent trial abuse and keep ZUPA fair'),
                   ],
                 ),
               ),
               const SizedBox(height: 32),
-              MarkoButton(
+              ZupaButton(
                 label: 'Check Status',
                 onPressed: () async {
                   await ref.read(authProvider.notifier).refreshUser();
                 },
               ),
               const SizedBox(height: 12),
-              MarkoButton(
+              ZupaButton(
                 label: 'Sign Out',
-                variant: MarkoButtonVariant.ghost,
+                variant: ZupaButtonVariant.ghost,
                 onPressed: () =>
                     ref.read(authProvider.notifier).logout(),
               ),

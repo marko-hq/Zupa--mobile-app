@@ -5,8 +5,8 @@ import 'core/router.dart';
 import 'core/theme.dart';
 import 'providers/preferences_provider.dart';
 
-class MarkoApp extends ConsumerWidget {
-  const MarkoApp({super.key});
+class ZupaApp extends ConsumerWidget {
+  const ZupaApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -14,7 +14,7 @@ class MarkoApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: 'MARKO',
+      title: 'ZUPA',
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),

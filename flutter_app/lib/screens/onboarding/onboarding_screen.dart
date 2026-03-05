@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
 import '../../providers/workspace_provider.dart';
-import '../../widgets/common/marko_button.dart';
-import '../../widgets/common/marko_text_field.dart';
+import '../../widgets/common/zupa_button.dart';
+import '../../widgets/common/zupa_text_field.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -138,7 +138,7 @@ class _WelcomePage extends StatelessWidget {
                 color: Colors.white, size: 40),
           ),
           const SizedBox(height: 32),
-          Text('Welcome to MARKO', style: theme.textTheme.headlineLarge,
+          Text('Welcome to ZUPA', style: theme.textTheme.headlineLarge,
               textAlign: TextAlign.center),
           const SizedBox(height: 16),
           Text(
@@ -147,7 +147,7 @@ class _WelcomePage extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 48),
-          MarkoButton(label: "Let's Get Started", onPressed: onNext),
+          ZupaButton(label: "Let's Get Started", onPressed: onNext),
         ],
       ),
     );
@@ -179,19 +179,19 @@ class _WorkspacePage extends StatelessWidget {
           Text('Tell us about your brand or business',
               style: theme.textTheme.bodyMedium),
           const SizedBox(height: 32),
-          MarkoTextField(
+          ZupaTextField(
             label: 'Workspace Name *',
             hint: 'My Brand / Company Name',
             controller: nameCtrl,
           ),
           const SizedBox(height: 16),
-          MarkoTextField(
+          ZupaTextField(
             label: 'Industry',
             hint: 'e.g. SaaS, Health & Wellness, E-commerce',
             controller: industryCtrl,
           ),
           const SizedBox(height: 32),
-          MarkoButton(label: 'Continue', onPressed: onNext),
+          ZupaButton(label: 'Continue', onPressed: onNext),
         ],
       ),
     );
@@ -222,24 +222,24 @@ class _AudiencePage extends StatelessWidget {
           const SizedBox(height: 24),
           Text('Your Audience', style: theme.textTheme.headlineMedium),
           const SizedBox(height: 8),
-          Text('Help MARKO generate better content by knowing your audience',
+          Text('Help ZUPA generate better content by knowing your audience',
               style: theme.textTheme.bodyMedium),
           const SizedBox(height: 32),
-          MarkoTextField(
+          ZupaTextField(
             label: 'Brand Description',
             hint: 'What does your business do?',
             controller: descCtrl,
             maxLines: 3,
           ),
           const SizedBox(height: 16),
-          MarkoTextField(
+          ZupaTextField(
             label: 'Target Audience',
             hint: 'e.g. Startup founders, Health-conscious millennials',
             controller: audienceCtrl,
             maxLines: 2,
           ),
           const SizedBox(height: 32),
-          MarkoButton(
+          ZupaButton(
             label: 'Finish Setup',
             onPressed: isLoading ? null : onFinish,
             isLoading: isLoading,

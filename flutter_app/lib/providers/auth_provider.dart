@@ -89,6 +89,22 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<void> loginWithGoogle(String code) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final data = await _api.googleCallback(code);
+      final token = data['access_token'] as String;
+      final user = User.fromJson(data['user'] as Map<String, dynamic>);
+
+      await _storage.write(key: kSecureStorageTokenKey, value: token);
+      setApiToken(token);
+
+      state = AuthState(user: user, token: token);
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
   Future<void> register({
     required String email,
     required String password,

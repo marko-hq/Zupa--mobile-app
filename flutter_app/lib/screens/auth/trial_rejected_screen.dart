@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/common/marko_button.dart';
+import '../../widgets/common/zupa_button.dart';
 
 class TrialRejectedScreen extends ConsumerWidget {
   const TrialRejectedScreen({super.key});
@@ -57,16 +57,16 @@ class TrialRejectedScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 32),
-              MarkoButton(
+              ZupaButton(
                 label: 'Contact Support',
                 onPressed: () {
                   // Could open email app
                 },
               ),
               const SizedBox(height: 12),
-              MarkoButton(
+              ZupaButton(
                 label: 'Sign Out',
-                variant: MarkoButtonVariant.ghost,
+                variant: ZupaButtonVariant.ghost,
                 onPressed: () =>
                     ref.read(authProvider.notifier).logout(),
               ),

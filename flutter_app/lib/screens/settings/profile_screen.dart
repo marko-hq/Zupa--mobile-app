@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../widgets/common/marko_button.dart';
-import '../../widgets/common/marko_text_field.dart';
+import '../../widgets/common/zupa_button.dart';
+import '../../widgets/common/zupa_text_field.dart';
 import '../../widgets/common/error_snackbar.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -88,7 +88,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text('Personal Info', style: theme.textTheme.titleMedium),
             const SizedBox(height: 16),
 
-            MarkoTextField(
+            ZupaTextField(
               label: 'Full Name',
               controller: _nameCtrl,
               hint: 'Your name',
@@ -96,7 +96,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
             const SizedBox(height: 16),
 
-            MarkoButton(
+            ZupaButton(
               label: 'Update Profile',
               onPressed: authState.isLoading ? null : _updateProfile,
               isLoading: authState.isLoading,
@@ -107,7 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Text('Change Password', style: theme.textTheme.titleMedium),
               const SizedBox(height: 16),
 
-              MarkoTextField(
+              ZupaTextField(
                 label: 'Current Password',
                 controller: _currentPwCtrl,
                 obscureText: _obscureCurrent,
@@ -120,7 +120,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              MarkoTextField(
+              ZupaTextField(
                 label: 'New Password',
                 controller: _newPwCtrl,
                 obscureText: _obscureNew,
@@ -133,9 +133,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              MarkoButton(
+              ZupaButton(
                 label: 'Change Password',
-                variant: MarkoButtonVariant.secondary,
+                variant: ZupaButtonVariant.secondary,
                 onPressed: _currentPwCtrl.text.isEmpty || _newPwCtrl.text.isEmpty
                     ? null
                     : () async {

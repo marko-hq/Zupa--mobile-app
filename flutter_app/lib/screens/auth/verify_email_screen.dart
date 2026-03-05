@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
-import '../../widgets/common/marko_button.dart';
+import '../../widgets/common/zupa_button.dart';
 
 class VerifyEmailScreen extends ConsumerStatefulWidget {
   final String? token;
@@ -86,7 +86,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 32),
-                MarkoButton(
+                ZupaButton(
                   label: 'Continue',
                   onPressed: () => context.go('/auth/login'),
                 ),
@@ -103,7 +103,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 32),
-                MarkoButton(
+                ZupaButton(
                   label: 'Back to Sign In',
                   onPressed: () => context.go('/auth/login'),
                 ),
@@ -111,7 +111,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                 Text('No token provided',
                     style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 16),
-                MarkoButton(
+                ZupaButton(
                   label: 'Back to Sign In',
                   onPressed: () => context.go('/auth/login'),
                 ),

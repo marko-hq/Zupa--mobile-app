@@ -6,8 +6,8 @@ import '../../core/constants.dart';
 import '../../models/workspace.dart';
 import '../../providers/workspace_provider.dart';
 import '../../services/api_service.dart';
-import '../../widgets/common/marko_button.dart';
-import '../../widgets/common/marko_text_field.dart';
+import '../../widgets/common/zupa_button.dart';
+import '../../widgets/common/zupa_text_field.dart';
 import '../../widgets/common/error_snackbar.dart';
 
 class WorkspaceDetailScreen extends ConsumerStatefulWidget {
@@ -203,8 +203,7 @@ class _WorkspaceDetailScreenState
                           setSheetState(() => isSaving = true);
                           try {
                             final svc =
-                                await ApiService().createWorkspaceService(
-                              widget.workspaceId,
+                                await ApiService().createService(
                               {
                                 'name': nameCtrl.text.trim(),
                                 if (descCtrl.text.trim().isNotEmpty)
@@ -346,13 +345,13 @@ class _WorkspaceDetailScreenState
                       style: theme.textTheme.titleMedium),
                   const SizedBox(height: 16),
 
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Name',
                     controller: _nameCtrl,
                     hint: 'Workspace name',
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Website URL',
                     controller: _urlCtrl,
                     hint: 'https://yourcompany.com',
@@ -362,11 +361,11 @@ class _WorkspaceDetailScreenState
                   // Research button — shown when URL is non-empty
                   if (_urlCtrl.text.trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    MarkoButton(
+                    ZupaButton(
                       label: _isResearching
                           ? 'Researching...'
                           : 'Research Company',
-                      variant: MarkoButtonVariant.secondary,
+                      variant: ZupaButtonVariant.secondary,
                       leadingIcon: _isResearching
                           ? null
                           : const Icon(Icons.search, size: 18),
@@ -377,27 +376,27 @@ class _WorkspaceDetailScreenState
                   ],
 
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Industry',
                     controller: _industryCtrl,
                     hint: 'e.g. SaaS, E-commerce',
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Description',
                     controller: _descCtrl,
                     hint: 'What does your business do?',
                     maxLines: 3,
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Target Audience',
                     controller: _audienceCtrl,
                     hint: 'Who are your customers?',
                     maxLines: 2,
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Brand Voice',
                     controller: _brandVoiceCtrl,
                     hint: 'e.g. Professional, Friendly, Bold',
@@ -406,7 +405,7 @@ class _WorkspaceDetailScreenState
 
                   const SizedBox(height: 24),
 
-                  MarkoButton(
+                  ZupaButton(
                     label: 'Save Changes',
                     onPressed: _isLoading ? null : _save,
                     isLoading: _isLoading,
@@ -418,37 +417,37 @@ class _WorkspaceDetailScreenState
                       style: theme.textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(
-                    'Helps MARKO generate visually consistent content.',
+                    'Helps ZUPA generate visually consistent content.',
                     style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface
                             .withValues(alpha: 0.6)),
                   ),
                   const SizedBox(height: 16),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Brand Colors',
                     controller: _brandColorsCtrl,
                     hint: '#FF5733, #2C3E50',
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Visual Style',
                     controller: _visualStyleCtrl,
                     hint: 'Minimalist, Bold, Corporate',
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Visual Mood',
                     controller: _visualMoodCtrl,
                     hint: 'Professional, Energetic, Calm',
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Photography Style',
                     controller: _photographyStyleCtrl,
                     hint: 'Lifestyle, Product shots, Abstract',
                   ),
                   const SizedBox(height: 12),
-                  MarkoTextField(
+                  ZupaTextField(
                     label: 'Logo Description',
                     controller: _logoDescCtrl,
                     maxLines: 2,
@@ -516,9 +515,9 @@ class _WorkspaceDetailScreenState
                   const SizedBox(height: 32),
 
                   // Danger zone
-                  MarkoButton(
+                  ZupaButton(
                     label: 'Delete Workspace',
-                    variant: MarkoButtonVariant.danger,
+                    variant: ZupaButtonVariant.danger,
                     onPressed: () => _confirmDelete(context),
                   ),
                   const SizedBox(height: 24),

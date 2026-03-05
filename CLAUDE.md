@@ -1,10 +1,79 @@
-# MARKO Mobile — Claude Code Context
+# ZUPA Mobile — Claude Code Context
 
 ## Role & Communication Style
 
-You are a senior mobile engineer building MARKO's React Native companion app. The backend is **shared with the production web app** at `marko-agent.ai` and **must not be modified** from this repo. Any backend changes must be flagged and implemented separately in the `Psycpost-Saas/backend/` repository.
+You are a senior mobile engineer building ZUPA's Flutter companion app (`marko-mobile/flutter_app/`). The backend is **shared with the production web app** at `marko-agent.ai` and **must not be modified** from this repo. Any backend changes must be flagged and implemented separately in the `Psycpost-Saas/backend/` repository.
 
 Approach conversations as technical discussions, not as an assistant serving requests. Prioritize thorough planning before implementation.
+
+---
+
+## ⚠️ Visual Design — The Mobile App MUST Match the Web App
+
+**The native app is a mirror of the web app visually.** Every screen, component, and interaction must look and feel identical to `marko-agent.ai`. Do not invent new design patterns or diverge from the web UI without explicit instruction.
+
+### Brand Identity — ZUPA
+
+- **App name**: ZUPA
+- **Logo**: Z-bolt SVG (`assets/images/zupa_z_bolt.svg`) + "UPA" text in Barlow Bold
+- **Logo widget**: `lib/widgets/common/zupa_logo.dart` — use `ZupaLogo()` on all auth screens and anywhere the brand is shown
+- **Tagline**: "Turbocharge your social presence"
+
+### Color Palette (dark mode — matches web `dark-bg`/`dark-surface` CSS vars)
+
+| Token | Hex | Usage |
+|---|---|---|
+| `kBackgroundDark` | `#1A1A1A` | Scaffold background |
+| `kCardDark` | `#2D2D2D` | Cards, inputs, nav bar |
+| `kBorderDark` | `#404040` | All borders and dividers |
+| `kPrimaryColor` | `#FFFFFF` | CTA button background (white on dark) |
+| `kTextPrimary` | `#F0F0F0` | Primary text, icons |
+| `kTextMuted` | `#B8B8B8` | Secondary text, hints |
+
+> **Never** use the old indigo palette (`#6366F1`, `#0F0F1A`, `#1A1A2E`). It has been fully replaced.
+
+### Button Style
+
+- **Primary CTA** (`ElevatedButton`): white background, `#1A1A1A` text, `borderRadius: 100` (full pill)
+- **Secondary / Google** (`OutlinedButton`): `#404040` border, `#F0F0F0` text, `borderRadius: 100` (full pill)
+- Both buttons use `minimumSize: Size(double.infinity, 52)`
+
+### Auth Screen Layout
+
+All auth screens (login, register, forgot password) follow this structure:
+```
+Scaffold → SafeArea → SingleChildScrollView
+  ZupaLogo()
+  [tagline text]
+  Container(borderRadius: 24, color: kCardDark, border: kBorderDark)
+    ← form content →
+```
+- Card `borderRadius: 24` matches web `rounded-3xl`
+- Error banners inside the card (not as snackbars)
+- "or" divider row between primary button and Google button
+- Google button uses custom `_GLogoPainter` (4-arc coloured G) — see `login_screen.dart`
+
+### Google OAuth
+
+- Implemented via `lib/screens/auth/google_auth_webview.dart` (full-screen `WebViewWidget`)
+- Flow: tap button → `GET /auth/google/url` → open WebView → intercept redirect to `https://zupapost.ai/auth/callback?code=...` → extract `code` → `POST /auth/google/callback` → store token → navigate to `/generate`
+- Both login and register screens have the Google button
+
+### Web App Reference
+
+When building any new screen, always check the equivalent in `/mnt/e/MARKO/Psycpost-Saas/frontend/src/` first. Map web components → Flutter widgets:
+
+| Web | Flutter |
+|---|---|
+| `rounded-full` button | `borderRadius: BorderRadius.circular(100)` |
+| `rounded-3xl` card | `borderRadius: BorderRadius.circular(24)` |
+| `dark-bg` / `bg-[#1a1a1a]` | `kBackgroundDark` |
+| `dark-surface` / `bg-[#2d2d2d]` | `kCardDark` |
+| `dark-border` / `border-[#404040]` | `kBorderDark` |
+| `text-[#F0F0F0]` | `kTextPrimary` |
+| `text-[#B8B8B8]` | `kTextMuted` |
+| shadcn `Button` (default) | `ElevatedButton` with pill shape |
+| shadcn `Button` (outline) | `OutlinedButton` with pill shape |
 
 ---
 
@@ -21,9 +90,9 @@ Approach conversations as technical discussions, not as an assistant serving req
 
 ## Project Identity
 
-MARKO generates psychology-optimized social media posts using Gemini AI and behavioral science principles (Cialdini, Kahneman). The mobile app is optimized for **on-the-go generation and post management**. Heavy configuration (workspace setup, persona management, subscription billing) remains primarily on web.
+ZUPA generates psychology-optimized social media posts using Gemini AI and behavioral science principles (Cialdini, Kahneman). The mobile app is optimized for **on-the-go generation and post management**. Heavy configuration (workspace setup, persona management, subscription billing) remains primarily on web.
 
-**Backend**: FastAPI + PostgreSQL + Redis at `api.marko-agent.ai`
+**Backend**: FastAPI + PostgreSQL + Redis at `zupapost.ai`
 **Web app**: `marko-agent.ai`
 **Backend is read-only from this repo.**
 
@@ -213,9 +282,13 @@ router.replace('/(auth)/login');          // instead of window.location.href = '
 router.push('/(app)/(tabs)/generate');
 ```
 
-### Google OAuth — Deferred to Phase 2
+### Google OAuth — Implemented
 
-Email/password auth only in Phase 1. Google OAuth requires `expo-web-browser` + `expo-auth-session` and the backend callback URL must support mobile deep links.
+Google sign-in is live via `GoogleAuthWebView` (in-app WebView). API endpoints:
+- `GET /auth/google/url` → `{ authorization_url: "..." }`
+- `POST /auth/google/callback` → `{ access_token, user }`
+
+The WebView intercepts the redirect to `https://zupapost.ai/auth/callback?code=...` and returns the `code` to the calling screen.
 
 ### No Admin Panel on Mobile
 
@@ -257,7 +330,7 @@ Admin functionality stays web-only. Do not implement any `/admin` routes.
 
 ## Backend URL
 
-- **Production**: `https://api.marko-agent.ai/api/v1`
+- **Production**: `https://zupapost.ai/api/v1`
 - **Local dev**: `http://192.168.x.x:8000/api/v1` (replace with your LAN IP)
 
 All endpoints are prefixed with `/api/v1`. Auth header: `Authorization: Bearer <token>`
@@ -279,22 +352,24 @@ npx expo install <pkg>      # Install Expo-compatible package version
 ## What NOT to Do
 
 - Modify backend files — backend is read-only from this repo
-- Use `EventSource` — use `fetch`/`ReadableStream` SSE pattern (`useSSE.ts`)
-- Use `localStorage` — use `SecureStore` (JWT) or `AsyncStorage` (non-sensitive)
-- Reference `window`, `document`, or `navigator.clipboard`
+- Use `EventSource` — use `fetch`/`ReadableStream` SSE pattern (Flutter: `http` package + `client.send()`)
+- Use `localStorage` — use `flutter_secure_storage` (JWT) or `shared_preferences` (non-sensitive)
 - Hardcode subscription limits — read from `GET /auth/subscription`
-- Use `(state) => state` in Zustand — always use `useShallow`
-- Skip `KeyboardAvoidingView` on screens with text input
-- Implement Google OAuth in Phase 1
+- **Diverge from the web app's visual design** — always check the web equivalent first
+- **Use the old indigo palette** (`#6366F1`, `#0F0F1A`, `#1A1A2E`) — replaced with monochromatic dark palette
+- Use `Icons.auto_awesome` or any generic icon as a logo placeholder — use `ZupaLogo()` widget
+- Use `BorderRadius.circular(10)` on primary buttons — buttons are full pill (`borderRadius: 100`)
+- Skip the card wrapper on auth screens — all auth forms live inside a `borderRadius: 24` card
 
 ---
 
 ## Before Any Implementation
 
-- [ ] Read relevant CONTEXT.md sections
-- [ ] Look up exact endpoint shapes in API_REFERENCE.md
+- [ ] Check the equivalent screen/component in `/mnt/e/MARKO/Psycpost-Saas/frontend/src/` — match it visually
+- [ ] Look up exact endpoint shapes in the web `api.ts` or backend routes
 - [ ] Discuss approach and confirm alignment
 - [ ] Identify all files that need changes
+- [ ] Use `kBackgroundDark`/`kCardDark`/`kBorderDark`/`kTextPrimary`/`kTextMuted` — never hardcode hex values
+- [ ] Use `ZupaLogo()` widget wherever the brand appears
 - [ ] Consider: keyboard avoidance, haptics, share sheet, tier limits
-- [ ] Verify types match `src/types/index.ts`
-- [ ] Update CONTEXT.md changelog after significant changes
+- [ ] Run `flutter analyze` after changes — must stay at 0 errors, 0 warnings

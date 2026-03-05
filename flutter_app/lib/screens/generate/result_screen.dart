@@ -1074,7 +1074,7 @@ class _StreamingPlaceholder extends StatelessWidget {
           CircularProgressIndicator(),
           SizedBox(height: 24),
           Text(
-            'MARKO is crafting your posts...',
+            'ZUPA is crafting your posts...',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
           ),
           SizedBox(height: 8),

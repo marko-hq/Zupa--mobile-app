@@ -138,7 +138,7 @@ class SettingsScreen extends ConsumerWidget {
 
           Center(
             child: Text(
-              'MARKO v1.0.0',
+              'ZUPA v1.0.0',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: cs.onSurface.withValues(alpha: 0.4),
               ),

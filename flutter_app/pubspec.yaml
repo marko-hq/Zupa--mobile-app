@@ -1,5 +1,5 @@
-name: marko_mobile
-description: MARKO - Psychology-optimized social media post generator (Flutter)
+name: zupa_mobile
+description: ZUPA - Psychology-optimized social media post generator (Flutter)
 publish_to: "none"
 version: 1.0.0+1
 
@@ -42,6 +42,12 @@ dependencies:
 
   # Internationalization
   intl: ^0.20.2
+
+  # SVG rendering
+  flutter_svg: ^2.0.10
+
+  # Native Google Sign-In
+  google_sign_in: ^6.2.1
 
   # Icons
   cupertino_icons: ^1.0.8

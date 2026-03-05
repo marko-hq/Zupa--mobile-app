@@ -209,6 +209,16 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> googleCallback(String code) async {
+    try {
+      final res =
+          await _dio.post('/auth/google/callback', data: {'code': code});
+      return res.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _extractError(e);
+    }
+  }
+
   Future<Map<String, dynamic>> getTrialStatus() async {
     try {
       final res = await _dio.get('/auth/trial-status');
@@ -292,7 +302,7 @@ class ApiService {
   Future<Workspace> updateWorkspace(
       String workspaceId, Map<String, dynamic> data) async {
     try {
-      final res = await _dio.patch('/workspaces/$workspaceId', data: data);
+      final res = await _dio.put('/workspaces/$workspaceId', data: data);
       return Workspace.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _extractError(e);
@@ -331,21 +341,18 @@ class ApiService {
     }
   }
 
-  Future<WorkspaceService> createWorkspaceService(
-      String workspaceId, Map<String, dynamic> data) async {
+  Future<WorkspaceService> createService(Map<String, dynamic> data) async {
     try {
-      final res =
-          await _dio.post('/workspaces/$workspaceId/services', data: data);
+      final res = await _dio.post('/company/services', data: data);
       return WorkspaceService.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _extractError(e);
     }
   }
 
-  Future<List<WorkspacePersona>> getWorkspacePersonas(
-      String workspaceId) async {
+  Future<List<WorkspacePersona>> getPersonas() async {
     try {
-      final res = await _dio.get('/workspaces/$workspaceId/personas');
+      final res = await _dio.get('/personas/');
       final data = res.data as Map<String, dynamic>;
       return (data['personas'] as List<dynamic>)
           .map((e) =>
@@ -529,7 +536,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> getSocialConnectUrl(String platform) async {
     try {
-      final res = await _dio.get('/social/connect/$platform');
+      final res = await _dio.get('/social/connect/$platform/url');
       return res.data as Map<String, dynamic>;
     } on DioException catch (e) {
       throw _extractError(e);
@@ -538,7 +545,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> getUserSocialKeys() async {
     try {
-      final res = await _dio.get('/social/keys');
+      final res = await _dio.get('/social-keys');
       return res.data as Map<String, dynamic>;
     } on DioException catch (e) {
       throw _extractError(e);
@@ -548,7 +555,7 @@ class ApiService {
   Future<Map<String, dynamic>> updateUserSocialKeys(
       Map<String, dynamic> keys) async {
     try {
-      final res = await _dio.patch('/social/keys', data: keys);
+      final res = await _dio.patch('/social-keys', data: keys);
       return res.data as Map<String, dynamic>;
     } on DioException catch (e) {
       throw _extractError(e);
@@ -570,10 +577,9 @@ class ApiService {
 
   // ─── Services ─────────────────────────────────────────────────────────────
 
-  Future<void> deleteWorkspaceService(
-      String workspaceId, String serviceId) async {
+  Future<void> deleteService(String serviceId) async {
     try {
-      await _dio.delete('/workspaces/$workspaceId/services/$serviceId');
+      await _dio.delete('/company/services/$serviceId');
     } on DioException catch (e) {
       throw _extractError(e);
     }
@@ -581,11 +587,9 @@ class ApiService {
 
   // ─── Personas ─────────────────────────────────────────────────────────────
 
-  Future<WorkspacePersona> createPersona(
-      String workspaceId, Map<String, dynamic> data) async {
+  Future<WorkspacePersona> createPersona(Map<String, dynamic> data) async {
     try {
-      final res =
-          await _dio.post('/workspaces/$workspaceId/personas', data: data);
+      final res = await _dio.post('/personas/', data: data);
       return WorkspacePersona.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _extractError(e);
@@ -593,40 +597,35 @@ class ApiService {
   }
 
   Future<WorkspacePersona> updatePersona(
-      String workspaceId, String personaId, Map<String, dynamic> data) async {
+      String personaId, Map<String, dynamic> data) async {
     try {
-      final res = await _dio.patch(
-          '/workspaces/$workspaceId/personas/$personaId',
-          data: data);
+      final res = await _dio.put('/personas/$personaId', data: data);
       return WorkspacePersona.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _extractError(e);
     }
   }
 
-  Future<void> deletePersona(String workspaceId, String personaId) async {
+  Future<void> deletePersona(String personaId) async {
     try {
-      await _dio.delete('/workspaces/$workspaceId/personas/$personaId');
+      await _dio.delete('/personas/$personaId');
     } on DioException catch (e) {
       throw _extractError(e);
     }
   }
 
-  Future<WorkspacePersona> setPrimaryPersona(
-      String workspaceId, String personaId) async {
+  Future<WorkspacePersona> setPrimaryPersona(String personaId) async {
     try {
-      final res = await _dio
-          .post('/workspaces/$workspaceId/personas/$personaId/set-primary');
+      final res = await _dio.post('/personas/$personaId/primary');
       return WorkspacePersona.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _extractError(e);
     }
   }
 
-  Future<List<WorkspacePersona>> generatePersonas(String workspaceId) async {
+  Future<List<WorkspacePersona>> generatePersonas() async {
     try {
-      final res =
-          await _dio.post('/workspaces/$workspaceId/personas/generate');
+      final res = await _dio.post('/personas/generate');
       final data = res.data as Map<String, dynamic>;
       return (data['personas'] as List<dynamic>)
           .map((e) => WorkspacePersona.fromJson(e as Map<String, dynamic>))

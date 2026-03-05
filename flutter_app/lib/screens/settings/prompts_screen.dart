@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
 import '../../providers/prompt_provider.dart';
-import '../../widgets/common/marko_button.dart';
+import '../../widgets/common/zupa_button.dart';
 import '../../widgets/common/error_snackbar.dart';
 
 class PromptsScreen extends ConsumerStatefulWidget {
@@ -138,7 +138,7 @@ class _PromptsScreenState extends ConsumerState<PromptsScreen> {
                           ),
                           const SizedBox(height: 24),
                           if (state.canSaveMore)
-                            MarkoButton(
+                            ZupaButton(
                               label: 'Add Prompt',
                               width: 160,
                               onPressed: _showAddPromptDialog,
@@ -204,9 +204,9 @@ class _PromptsScreenState extends ConsumerState<PromptsScreen> {
                 if (state.canSaveMore && state.prompts.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: MarkoButton(
+                    child: ZupaButton(
                       label: 'Add Prompt',
-                      variant: MarkoButtonVariant.secondary,
+                      variant: ZupaButtonVariant.secondary,
                       onPressed: _showAddPromptDialog,
                     ),
                   ),

@@ -28,13 +28,30 @@ import '../screens/settings/personas_screen.dart';
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Bridges Riverpod auth state changes → GoRouter's refreshListenable so the
+/// GoRouter instance itself is stable (never recreated), only its redirect
+/// logic re-runs when auth state changes.
+class _AuthRouterNotifier extends ChangeNotifier {
+  _AuthRouterNotifier(Ref ref) {
+    ref.listen<AuthState>(authStateProvider, (_, __) {
+      notifyListeners();
+    });
+  }
+}
+
+final _authRouterNotifierProvider = Provider<_AuthRouterNotifier>(
+  (ref) => _AuthRouterNotifier(ref),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+  final notifier = ref.watch(_authRouterNotifierProvider);
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/generate',
+    refreshListenable: notifier,
     redirect: (context, state) {
+      final authState = ref.read(authStateProvider);
       final isAuthenticated = authState.token != null;
       final isLoading = authState.isLoading;
       final location = state.uri.path;
@@ -55,7 +72,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (trialStatus == 'rejected') {
           return '/auth/trial-rejected';
         }
-        if (location == '/auth/trial-pending' || location == '/auth/trial-rejected') {
+        if (location == '/auth/trial-pending' ||
+            location == '/auth/trial-rejected') {
           return null;
         }
         return '/generate';
@@ -63,7 +81,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (isAuthenticated && !isAuthRoute) {
         final trialStatus = authState.user?.trialStatus;
-        if (trialStatus == 'pending_review' && location != '/auth/trial-pending') {
+        if (trialStatus == 'pending_review' &&
+            location != '/auth/trial-pending') {
           return '/auth/trial-pending';
         }
         if (trialStatus == 'rejected' && location != '/auth/trial-rejected') {
@@ -184,13 +203,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'connections',
-                    builder: (context, state) =>
-                        const ConnectionsScreen(),
+                    builder: (context, state) => const ConnectionsScreen(),
                   ),
                   GoRoute(
                     path: 'preferences',
-                    builder: (context, state) =>
-                        const PreferencesScreen(),
+                    builder: (context, state) => const PreferencesScreen(),
                   ),
                 ],
               ),

@@ -5,67 +5,89 @@ import 'constants.dart';
 ThemeData buildDarkTheme() {
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: kPrimaryColor,
+    colorScheme: const ColorScheme(
       brightness: Brightness.dark,
       primary: kPrimaryColor,
-      secondary: const Color(0xFF818CF8), // indigo-400
-      surface: kCardDark,
+      onPrimary: kBackgroundDark, // dark text on white button
+      primaryContainer: kCardDark,
+      onPrimaryContainer: kTextPrimary,
+      secondary: kTextMuted,
+      onSecondary: kBackgroundDark,
+      secondaryContainer: kCardDark,
+      onSecondaryContainer: kTextPrimary,
+      tertiary: kTextMuted,
+      onTertiary: kBackgroundDark,
+      tertiaryContainer: kCardDark,
+      onTertiaryContainer: kTextPrimary,
       error: kErrorColor,
+      onError: Colors.white,
+      errorContainer: Color(0xFF4D0000),
+      onErrorContainer: kErrorColor,
+      surface: kCardDark,
+      onSurface: kTextPrimary,
+      surfaceContainerHighest: kCardDark,
+      onSurfaceVariant: kTextMuted,
+      outline: kBorderDark,
+      outlineVariant: kBorderDark,
+      shadow: Colors.black,
+      scrim: Colors.black,
+      inverseSurface: kTextPrimary,
+      onInverseSurface: kBackgroundDark,
+      inversePrimary: kBackgroundDark,
     ),
     scaffoldBackgroundColor: kBackgroundDark,
     textTheme: GoogleFonts.interTextTheme(base.textTheme).copyWith(
       displayLarge: GoogleFonts.inter(
         fontSize: 32,
         fontWeight: FontWeight.w700,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
       displayMedium: GoogleFonts.inter(
         fontSize: 28,
         fontWeight: FontWeight.w700,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
       headlineLarge: GoogleFonts.inter(
         fontSize: 24,
         fontWeight: FontWeight.w600,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
       headlineMedium: GoogleFonts.inter(
         fontSize: 20,
         fontWeight: FontWeight.w600,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
       titleLarge: GoogleFonts.inter(
         fontSize: 18,
         fontWeight: FontWeight.w600,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
       titleMedium: GoogleFonts.inter(
         fontSize: 16,
         fontWeight: FontWeight.w500,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
       bodyLarge: GoogleFonts.inter(
         fontSize: 16,
-        color: Colors.white.withValues(alpha: 0.87),
+        color: kTextPrimary,
       ),
       bodyMedium: GoogleFonts.inter(
         fontSize: 14,
-        color: Colors.white.withValues(alpha: 0.7),
+        color: kTextMuted,
       ),
       bodySmall: GoogleFonts.inter(
         fontSize: 12,
-        color: Colors.white.withValues(alpha: 0.5),
+        color: kTextMuted,
       ),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: kBackgroundDark,
-      foregroundColor: Colors.white,
+      foregroundColor: kTextPrimary,
       elevation: 0,
       titleTextStyle: GoogleFonts.inter(
         fontSize: 18,
         fontWeight: FontWeight.w600,
-        color: Colors.white,
+        color: kTextPrimary,
       ),
     ),
     cardTheme: CardThemeData(
@@ -89,66 +111,69 @@ ThemeData buildDarkTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: kPrimaryColor, width: 2),
+        borderSide: const BorderSide(color: kTextPrimary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: kErrorColor),
       ),
       labelStyle: GoogleFonts.inter(
-        color: Colors.white.withValues(alpha: 0.6),
+        color: kTextMuted,
         fontSize: 14,
       ),
       hintStyle: GoogleFonts.inter(
-        color: Colors.white.withValues(alpha: 0.4),
+        color: kTextMuted,
         fontSize: 14,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
+    // White pill button — matches web "Log In" CTA
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: kPrimaryColor,
-        foregroundColor: Colors.white,
+        foregroundColor: kBackgroundDark,
         minimumSize: const Size(double.infinity, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(100)), // pill
         textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
         elevation: 0,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: kPrimaryColor,
+        foregroundColor: kTextPrimary,
         minimumSize: const Size(double.infinity, 52),
-        side: const BorderSide(color: kPrimaryColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: const BorderSide(color: kBorderDark),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(100)), // pill
         textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: kPrimaryColor,
+        foregroundColor: kTextPrimary,
         textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: kCardDark,
-      selectedColor: kPrimaryColor.withValues(alpha: 0.2),
-      labelStyle: GoogleFonts.inter(fontSize: 13),
+      selectedColor: kBorderDark,
+      labelStyle: GoogleFonts.inter(fontSize: 13, color: kTextPrimary),
       side: const BorderSide(color: kBorderDark),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       backgroundColor: kCardDark,
-      selectedItemColor: kPrimaryColor,
+      selectedItemColor: kTextPrimary,
       unselectedItemColor: Color(0xFF6B7280),
       elevation: 0,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: kCardDark,
-      indicatorColor: kPrimaryColor.withValues(alpha: 0.2),
+      indicatorColor: kBorderDark,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return const IconThemeData(color: kPrimaryColor);
+          return const IconThemeData(color: kTextPrimary);
         }
         return const IconThemeData(color: Color(0xFF6B7280));
       }),
@@ -157,7 +182,7 @@ ThemeData buildDarkTheme() {
           return GoogleFonts.inter(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: kPrimaryColor,
+            color: kTextPrimary,
           );
         }
         return GoogleFonts.inter(
@@ -172,12 +197,12 @@ ThemeData buildDarkTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: kCardDark,
-      contentTextStyle: GoogleFonts.inter(color: Colors.white, fontSize: 14),
+      contentTextStyle: GoogleFonts.inter(color: kTextPrimary, fontSize: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       behavior: SnackBarBehavior.floating,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: kPrimaryColor,
+      color: kTextPrimary,
     ),
   );
 }
@@ -186,17 +211,16 @@ ThemeData buildLightTheme() {
   final base = ThemeData(useMaterial3: true);
   return base.copyWith(
     colorScheme: ColorScheme.fromSeed(
-      seedColor: kPrimaryColor,
-      primary: kPrimaryColor,
-      secondary: const Color(0xFF818CF8),
+      seedColor: const Color(0xFF1A1A1A),
+      primary: const Color(0xFF1A1A1A),
     ),
     textTheme: GoogleFonts.interTextTheme(base.textTheme),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: kPrimaryColor,
+        backgroundColor: const Color(0xFF1A1A1A),
         foregroundColor: Colors.white,
         minimumSize: const Size(double.infinity, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
         textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
         elevation: 0,
       ),

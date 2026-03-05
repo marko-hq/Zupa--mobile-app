@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
-const String kApiBaseUrl = 'https://api.marko-agent.ai/api/v1';
+const String kApiBaseUrl = 'https://zupapost.ai/api/v1';
+
+// Google Sign-In — replace with the Web client ID from Google Cloud Console:
+// APIs & Services → Credentials → OAuth 2.0 Client IDs → Web client (auto created by Google Service)
+const String kGoogleWebClientId =
+    'REPLACE_WITH_WEB_CLIENT_ID.apps.googleusercontent.com';
 
 const List<String> kPlatforms = [
   'instagram',
@@ -34,13 +39,15 @@ const String kSecureStorageTokenKey = 'marko_access_token';
 const String kSharedPrefDeviceIdKey = 'marko_device_id';
 const String kSharedPrefThemeKey = 'marko_theme_mode';
 
-// Brand colors matching web app
-const Color kPrimaryColor = Color(0xFF6366F1); // indigo-500
-const Color kPrimaryDark = Color(0xFF4F46E5);  // indigo-600
-const Color kSurfaceDark = Color(0xFF1E1B4B);  // indigo-950
-const Color kBackgroundDark = Color(0xFF0F0F1A);
-const Color kCardDark = Color(0xFF1A1A2E);
-const Color kBorderDark = Color(0xFF2D2D4E);
+// Brand colors — monochromatic dark palette matching web app
+const Color kPrimaryColor = Color(0xFFFFFFFF); // white CTA (dark mode)
+const Color kPrimaryDark = Color(0xFFF0F0F0);  // slight off-white
+const Color kSurfaceDark = Color(0xFF2D2D2D);  // same as card
+const Color kBackgroundDark = Color(0xFF1A1A1A); // dark-bg
+const Color kCardDark = Color(0xFF2D2D2D);       // dark-surface
+const Color kBorderDark = Color(0xFF404040);     // dark-border
+const Color kTextPrimary = Color(0xFFF0F0F0);    // dark-text
+const Color kTextMuted = Color(0xFFB8B8B8);      // dark-muted
 const Color kSuccessColor = Color(0xFF10B981);
 const Color kErrorColor = Color(0xFFEF4444);
 const Color kWarningColor = Color(0xFFF59E0B);

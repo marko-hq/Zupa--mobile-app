@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
-enum MarkoButtonVariant { primary, secondary, ghost, danger }
+enum ZupaButtonVariant { primary, secondary, ghost, danger }
 
-class MarkoButton extends StatelessWidget {
+class ZupaButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
-  final MarkoButtonVariant variant;
+  final ZupaButtonVariant variant;
   final Widget? leadingIcon;
   final double? width;
   final double height;
 
-  const MarkoButton({
+  const ZupaButton({
     super.key,
     required this.label,
     this.onPressed,
     this.isLoading = false,
-    this.variant = MarkoButtonVariant.primary,
+    this.variant = ZupaButtonVariant.primary,
     this.leadingIcon,
     this.width,
     this.height = 52,
@@ -50,7 +50,7 @@ class MarkoButton extends StatelessWidget {
     final size = Size(width ?? double.infinity, height);
 
     switch (variant) {
-      case MarkoButtonVariant.primary:
+      case ZupaButtonVariant.primary:
         return SizedBox(
           width: width,
           height: height,
@@ -64,7 +64,7 @@ class MarkoButton extends StatelessWidget {
             child: child,
           ),
         );
-      case MarkoButtonVariant.secondary:
+      case ZupaButtonVariant.secondary:
         return SizedBox(
           width: width,
           height: height,
@@ -78,7 +78,7 @@ class MarkoButton extends StatelessWidget {
             child: child,
           ),
         );
-      case MarkoButtonVariant.ghost:
+      case ZupaButtonVariant.ghost:
         return SizedBox(
           width: width,
           height: height,
@@ -88,7 +88,7 @@ class MarkoButton extends StatelessWidget {
             child: child,
           ),
         );
-      case MarkoButtonVariant.danger:
+      case ZupaButtonVariant.danger:
         return SizedBox(
           width: width,
           height: height,
@@ -107,12 +107,12 @@ class MarkoButton extends StatelessWidget {
 
   Color _foregroundColor(ColorScheme cs) {
     switch (variant) {
-      case MarkoButtonVariant.primary:
+      case ZupaButtonVariant.primary:
         return cs.onPrimary;
-      case MarkoButtonVariant.secondary:
-      case MarkoButtonVariant.ghost:
+      case ZupaButtonVariant.secondary:
+      case ZupaButtonVariant.ghost:
         return cs.primary;
-      case MarkoButtonVariant.danger:
+      case ZupaButtonVariant.danger:
         return cs.onError;
     }
   }
