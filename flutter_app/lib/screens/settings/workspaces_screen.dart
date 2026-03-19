@@ -3,15 +3,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
+import '../../models/workspace.dart';
 import '../../providers/workspace_provider.dart';
+import '../../services/api_service.dart';
 import '../../widgets/common/zupa_button.dart';
 import '../../widgets/common/error_snackbar.dart';
 
-class WorkspacesScreen extends ConsumerWidget {
+class WorkspacesScreen extends ConsumerStatefulWidget {
   const WorkspacesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WorkspacesScreen> createState() => _WorkspacesScreenState();
+}
+
+class _WorkspacesScreenState extends ConsumerState<WorkspacesScreen> {
+  List<Workspace> _deletedWorkspaces = [];
+  bool _showDeleted = false;
+  bool _loadingDeleted = false;
+
+  Future<void> _loadDeleted() async {
+    setState(() => _loadingDeleted = true);
+    try {
+      final deleted = await ApiService().getDeletedWorkspaces();
+      setState(() => _deletedWorkspaces = deleted);
+    } catch (_) {}
+    setState(() => _loadingDeleted = false);
+  }
+
+  Future<void> _restoreWorkspace(String id) async {
+    try {
+      await ApiService().restoreWorkspace(id);
+      setState(() => _deletedWorkspaces.removeWhere((w) => w.id == id));
+      ref.read(workspaceProvider.notifier).loadWorkspaces();
+      if (mounted) showSuccessSnackbar(context, 'Workspace restored');
+    } catch (e) {
+      if (mounted) showErrorSnackbar(context, e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(workspaceProvider);
     final theme = Theme.of(context);
 
@@ -29,67 +60,152 @@ class WorkspacesScreen extends ConsumerWidget {
       body: state.isLoading && state.workspaces.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : state.workspaces.isEmpty
-              ? _EmptyWorkspaces(onCreate: () => _showCreateDialog(context, ref))
-              : ListView.builder(
+              ? _EmptyWorkspaces(
+                  onCreate: () => _showCreateDialog(context, ref))
+              : ListView(
                   padding: const EdgeInsets.all(16),
-                  itemCount: state.workspaces.length,
-                  itemBuilder: (context, i) {
-                    final ws = state.workspaces[i];
-                    final isActive = state.activeWorkspace?.id == ws.id;
-
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              kPrimaryColor.withValues(alpha: 0.2),
-                          backgroundImage: ws.logoUrl != null
-                              ? NetworkImage(ws.logoUrl!)
-                              : null,
-                          child: ws.logoUrl == null
-                              ? Text(
-                                  ws.name.substring(0, 1).toUpperCase(),
-                                  style: const TextStyle(
-                                    color: kPrimaryColor,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                )
-                              : null,
+                  children: [
+                    // Limits display
+                    if (state.limits != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          '${state.limits!.currentCount}/${state.limits!.maxAllowed} workspaces (${state.limits!.tier})',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: kTextMuted),
                         ),
-                        title: Row(
-                          children: [
-                            Text(ws.name,
-                                style: theme.textTheme.titleMedium),
-                            if (isActive) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: kPrimaryColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'Active',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: kPrimaryColor,
-                                    fontWeight: FontWeight.w600,
+                      ),
+
+                    // Active workspaces
+                    ...state.workspaces.map((ws) {
+                      final isActive = state.activeWorkspace?.id == ws.id;
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor:
+                                kPrimaryColor.withValues(alpha: 0.2),
+                            backgroundImage: ws.logoUrl != null
+                                ? NetworkImage(ws.logoUrl!)
+                                : null,
+                            child: ws.logoUrl == null
+                                ? Text(
+                                    ws.name.substring(0, 1).toUpperCase(),
+                                    style: const TextStyle(
+                                      color: kPrimaryColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          title: Row(
+                            children: [
+                              Flexible(
+                                child: Text(ws.name,
+                                    style: theme.textTheme.titleMedium,
+                                    overflow: TextOverflow.ellipsis),
+                              ),
+                              if (isActive) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: kSuccessColor.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Active',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: kSuccessColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
+                          ),
+                          subtitle: ws.industry != null
+                              ? Text(ws.industry!)
+                              : null,
+                          trailing:
+                              const Icon(Icons.chevron_right, size: 20),
+                          onTap: () => context
+                              .push('/settings/workspaces/${ws.id}'),
+                        ),
+                      );
+                    }),
+
+                    // Deleted workspaces section
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: () {
+                        setState(() => _showDeleted = !_showDeleted);
+                        if (_showDeleted && _deletedWorkspaces.isEmpty) {
+                          _loadDeleted();
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _showDeleted
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                              size: 20,
+                              color: kTextMuted,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Deleted Workspaces',
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: kTextMuted),
+                            ),
                           ],
                         ),
-                        subtitle: ws.industry != null
-                            ? Text(ws.industry!)
-                            : null,
-                        trailing: const Icon(Icons.chevron_right, size: 20),
-                        onTap: () =>
-                            context.push('/settings/workspaces/${ws.id}'),
                       ),
-                    );
-                  },
+                    ),
+
+                    if (_showDeleted) ...[
+                      if (_loadingDeleted)
+                        const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2)),
+                        )
+                      else if (_deletedWorkspaces.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'No deleted workspaces',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: kTextMuted),
+                          ),
+                        )
+                      else
+                        ..._deletedWorkspaces.map((ws) => Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              color: kCardDark.withValues(alpha: 0.5),
+                              child: ListTile(
+                                leading: const Icon(Icons.delete_outline,
+                                    color: kTextMuted),
+                                title: Text(ws.name,
+                                    style: const TextStyle(
+                                        color: kTextMuted,
+                                        decoration:
+                                            TextDecoration.lineThrough)),
+                                trailing: TextButton(
+                                  onPressed: () =>
+                                      _restoreWorkspace(ws.id),
+                                  child: const Text('Restore'),
+                                ),
+                              ),
+                            )),
+                    ],
+                  ],
                 ),
     );
   }
@@ -118,11 +234,19 @@ class WorkspacesScreen extends ConsumerWidget {
               final name = nameCtrl.text.trim();
               if (name.isEmpty) return;
               Navigator.pop(ctx);
-              await ref
-                  .read(workspaceProvider.notifier)
-                  .createWorkspace({'name': name});
-              if (context.mounted) {
-                showSuccessSnackbar(context, 'Workspace created');
+              try {
+                final ws = await ApiService()
+                    .createWorkspace({'name': name});
+                // Reload workspaces list
+                ref.read(workspaceProvider.notifier).loadWorkspaces();
+                // Navigate to the new workspace detail page
+                if (context.mounted) {
+                  context.push('/settings/workspaces/${ws.id}');
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  showErrorSnackbar(context, e.toString());
+                }
               }
             },
             child: const Text('Create'),

@@ -87,7 +87,10 @@ class PreferencesNotifier extends Notifier<PreferencesState> {
   Future<void> load() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final prefs = await _api.getPreferences();
+      final prefs = await _api.getPreferences().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw 'Request timed out',
+      );
       state = state.copyWith(preferences: prefs, isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());

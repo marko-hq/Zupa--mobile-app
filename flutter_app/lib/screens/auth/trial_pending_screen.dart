@@ -50,17 +50,17 @@ class TrialPendingScreen extends ConsumerWidget {
                   border: Border.all(
                       color: kWarningColor.withValues(alpha: 0.3)),
                 ),
-                child: Column(
+                child: const Column(
                   children: [
                     _InfoRow(
                         icon: Icons.timer_outlined,
                         text: 'Usually approved within a few hours'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _InfoRow(
                         icon: Icons.email_outlined,
                         text:
                             'We\'ll email you when your account is ready'),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     _InfoRow(
                         icon: Icons.security,
                         text:

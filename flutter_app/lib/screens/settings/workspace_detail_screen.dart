@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants.dart';
 import '../../models/workspace.dart';
@@ -37,8 +40,11 @@ class _WorkspaceDetailScreenState
 
   bool _isLoading = false;
   bool _isResearching = false;
+  bool _isUploadingLogo = false;
   Workspace? _workspace;
   List<WorkspaceService> _services = [];
+  Uint8List? _localLogoBytes; // For preview before upload
+  String? _extractedLogoUrl; // Logo auto-detected from website
 
   @override
   void initState() {
@@ -127,20 +133,92 @@ class _WorkspaceDetailScreenState
     }
   }
 
-  Future<void> _researchCompany() async {
-    final url = _urlCtrl.text.trim();
-    if (url.isEmpty) return;
+  Future<void> _analyseCompany() async {
+    var url = _urlCtrl.text.trim();
+    if (url.isEmpty) {
+      showErrorSnackbar(context, 'Please enter a website URL first');
+      return;
+    }
+    // Normalize URL — add https:// if missing
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://$url';
+      _urlCtrl.text = url;
+    }
     setState(() => _isResearching = true);
     try {
-      final ws =
-          await ApiService().researchCompany(widget.workspaceId, url);
-      _populateControllers(ws);
-      _workspace = ws;
+      // Save the URL to the workspace first
+      await ApiService().updateWorkspace(widget.workspaceId, {
+        'company_url': url,
+      });
+      // Then run the analysis
+      final result = await ApiService().researchCompany(widget.workspaceId, url);
+
+      // Save the researched profile fields back to the workspace
+      final updateData = <String, dynamic>{};
+      if (result['company_name'] != null) {
+        updateData['name'] = result['company_name'];
+      }
+      if (result['industry'] != null) {
+        updateData['industry'] = result['industry'];
+      }
+      if (result['description'] != null) {
+        updateData['description'] = result['description'];
+      }
+      if (result['target_audience'] != null) {
+        updateData['target_audience'] = result['target_audience'];
+      }
+      if (result['brand_voice'] != null) {
+        updateData['brand_voice'] = result['brand_voice'];
+      }
+      if (updateData.isNotEmpty) {
+        await ApiService().updateWorkspace(widget.workspaceId, updateData);
+      }
+
+      // Store extracted logo for user preview
+      final extractedLogo = result['extracted_logo_url'] as String?;
+      if (extractedLogo != null && extractedLogo.isNotEmpty) {
+        _extractedLogoUrl = extractedLogo;
+      }
+
+      // Create suggested services from research
+      final suggestedServices = result['suggested_services'] as List<dynamic>?;
+      if (suggestedServices != null && suggestedServices.isNotEmpty) {
+        for (final svc in suggestedServices) {
+          if (svc is Map<String, dynamic>) {
+            try {
+              await ApiService().createService(widget.workspaceId, {
+                'name': svc['name'] ?? '',
+                if (svc['description'] != null)
+                  'description': svc['description'],
+              });
+            } catch (_) {} // Skip duplicates
+          }
+        }
+      }
+
+      // Reload workspace to get all the analysed data
+      await _loadWorkspace();
+      // Reload services
+      try {
+        final services =
+            await ApiService().getWorkspaceServices(widget.workspaceId);
+        setState(() => _services = services);
+      } catch (_) {}
+
+      // Auto-generate personas
+      try {
+        await ref
+            .read(workspaceProvider.notifier)
+            .generatePersonas(widget.workspaceId);
+      } catch (_) {} // Non-critical
+
       if (mounted) {
-        showSuccessSnackbar(context, 'Company researched successfully');
+        showSuccessSnackbar(context, 'Company analysed successfully');
       }
     } catch (e) {
-      if (mounted) showErrorSnackbar(context, e.toString());
+      if (mounted) {
+        showErrorSnackbar(context, e.toString());
+      }
     } finally {
       if (mounted) setState(() => _isResearching = false);
     }
@@ -151,6 +229,74 @@ class _WorkspaceDetailScreenState
         .read(workspaceProvider.notifier)
         .activateWorkspace(widget.workspaceId);
     if (mounted) showSuccessSnackbar(context, 'Workspace activated');
+  }
+
+  Future<void> _pickAndUploadLogo() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 85,
+    );
+    if (picked == null) return;
+
+    final bytes = await picked.readAsBytes();
+    setState(() {
+      _localLogoBytes = bytes;
+      _isUploadingLogo = true;
+    });
+
+    try {
+      await ref.read(workspaceProvider.notifier).uploadLogo(
+            widget.workspaceId,
+            bytes,
+            picked.name,
+          );
+      // Reload workspace to get the new logo URL
+      await _loadWorkspace();
+      if (mounted) showSuccessSnackbar(context, 'Logo uploaded');
+    } catch (e) {
+      if (mounted) showErrorSnackbar(context, e.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploadingLogo = false;
+          _localLogoBytes = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _deleteLogo() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove Logo'),
+        content: const Text('Are you sure you want to remove the workspace logo?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove', style: TextStyle(color: kErrorColor)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref
+          .read(workspaceProvider.notifier)
+          .deleteLogo(widget.workspaceId);
+      await _loadWorkspace();
+      if (mounted) showSuccessSnackbar(context, 'Logo removed');
+    } catch (e) {
+      if (mounted) showErrorSnackbar(context, e.toString());
+    }
   }
 
   void _showAddServiceSheet() {
@@ -204,6 +350,7 @@ class _WorkspaceDetailScreenState
                           try {
                             final svc =
                                 await ApiService().createService(
+                              widget.workspaceId,
                               {
                                 'name': nameCtrl.text.trim(),
                                 if (descCtrl.text.trim().isNotEmpty)
@@ -321,13 +468,13 @@ class _WorkspaceDetailScreenState
                         border: Border.all(
                             color: kSuccessColor.withValues(alpha: 0.3)),
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.check_circle,
+                          Icon(Icons.check_circle,
                               color: kSuccessColor, size: 16),
-                          const SizedBox(width: 6),
-                          const Text(
+                          SizedBox(width: 6),
+                          Text(
                             'Active Workspace',
                             style: TextStyle(
                               color: kSuccessColor,
@@ -340,6 +487,183 @@ class _WorkspaceDetailScreenState
                     ),
                     const SizedBox(height: 20),
                   ],
+
+                  // ── Logo Section ────────────────────────────────
+                  Center(
+                    child: Column(
+                      children: [
+                        GestureDetector(
+                          onTap: _isUploadingLogo ? null : _pickAndUploadLogo,
+                          child: Stack(
+                            children: [
+                              CircleAvatar(
+                                radius: 44,
+                                backgroundColor: kBorderDark,
+                                backgroundImage: _localLogoBytes != null
+                                    ? MemoryImage(_localLogoBytes!)
+                                    : (_workspace?.logoUrl != null
+                                        ? NetworkImage(_workspace!.logoUrl!)
+                                        : null),
+                                child: (_localLogoBytes == null &&
+                                        _workspace?.logoUrl == null)
+                                    ? Text(
+                                        (_workspace?.name ?? 'W')
+                                            .substring(0, 1)
+                                            .toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                              if (_isUploadingLogo)
+                                const Positioned.fill(
+                                  child: CircleAvatar(
+                                    backgroundColor: Colors.black54,
+                                    child: SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: kCardDark,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: kBorderDark),
+                                    ),
+                                    child: const Icon(
+                                      Icons.camera_alt,
+                                      size: 16,
+                                      color: kTextMuted,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_workspace?.logoUrl != null)
+                          TextButton(
+                            onPressed: _deleteLogo,
+                            child: const Text(
+                              'Remove Logo',
+                              style: TextStyle(
+                                color: kErrorColor,
+                                fontSize: 12,
+                              ),
+                            ),
+                          )
+                        else
+                          Text(
+                            'Tap to upload logo',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: kTextMuted),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Extracted logo preview
+                  if (_extractedLogoUrl != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C3AED).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFF7C3AED).withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.auto_awesome,
+                                  size: 16, color: Color(0xFF7C3AED)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Logo detected from your website',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF7C3AED),
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, size: 16),
+                                onPressed: () =>
+                                    setState(() => _extractedLogoUrl = null),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                    minWidth: 24, minHeight: 24),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              _extractedLogoUrl!,
+                              height: 64,
+                              errorBuilder: (_, __, ___) => Container(
+                                height: 64,
+                                width: 64,
+                                color: kBorderDark,
+                                child: const Icon(Icons.broken_image,
+                                    color: kTextMuted),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () async {
+                                try {
+                                  await ApiService().updateWorkspace(
+                                    widget.workspaceId,
+                                    {'logo_url': _extractedLogoUrl},
+                                  );
+                                  setState(() => _extractedLogoUrl = null);
+                                  await _loadWorkspace();
+                                  if (mounted) {
+                                    showSuccessSnackbar(
+                                        context, 'Logo applied');
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    showErrorSnackbar(
+                                        context, e.toString());
+                                  }
+                                }
+                              },
+                              icon: const Icon(Icons.check, size: 16),
+                              label: const Text('Use This Logo'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF7C3AED),
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 24),
 
                   Text('Workspace Details',
                       style: theme.textTheme.titleMedium),
@@ -363,14 +687,14 @@ class _WorkspaceDetailScreenState
                     const SizedBox(height: 10),
                     ZupaButton(
                       label: _isResearching
-                          ? 'Researching...'
-                          : 'Research Company',
+                          ? 'Analysing...'
+                          : 'Analyse Company',
                       variant: ZupaButtonVariant.secondary,
                       leadingIcon: _isResearching
                           ? null
-                          : const Icon(Icons.search, size: 18),
+                          : const Icon(Icons.auto_awesome, size: 18),
                       onPressed:
-                          _isResearching ? null : _researchCompany,
+                          _isResearching ? null : _analyseCompany,
                       isLoading: _isResearching,
                     ),
                   ],

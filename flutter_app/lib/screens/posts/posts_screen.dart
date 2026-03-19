@@ -273,7 +273,7 @@ class _EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.bookmark_outline,
+              hasFilter ? Icons.search_off : Icons.description_outlined,
               size: 56,
               color: Theme.of(context)
                   .colorScheme
@@ -282,17 +282,32 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              hasFilter ? 'No posts match your filter' : 'No saved posts yet',
+              hasFilter ? 'No posts match your filter' : 'No posts found',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             Text(
               hasFilter
                   ? 'Try adjusting your filters'
-                  : 'Generate posts and tap Save to keep them here',
+                  : 'Start generating posts to see them here!',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            if (!hasFilter) ...[
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => GoRouter.of(context).go('/generate'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2A2A2A),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                ),
+                child: const Text('Generate Posts'),
+              ),
+            ],
           ],
         ),
       ),

@@ -101,7 +101,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
 
       state = state.copyWith(activeWorkspace: workspace, services: services);
 
-      final personasList = await _api.getPersonas();
+      final personasList = await _api.getPersonas(workspaceId);
       state = state.copyWith(personas: personasList);
     } catch (_) {}
   }
@@ -159,9 +159,56 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
     } catch (_) {}
   }
 
+  // ─── Services (workspace-scoped) ──────────────────────────────────────
+
+  Future<void> reloadServices(String workspaceId) async {
+    try {
+      final services = await _api.getWorkspaceServices(workspaceId);
+      state = state.copyWith(services: services);
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
+  }
+
+  Future<void> createService(
+      String workspaceId, Map<String, dynamic> data) async {
+    try {
+      final service = await _api.createService(workspaceId, data);
+      state = state.copyWith(services: [...state.services, service]);
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
+  }
+
+  Future<void> updateService(
+      String workspaceId, String serviceId, Map<String, dynamic> data) async {
+    try {
+      final updated = await _api.updateService(workspaceId, serviceId, data);
+      final services = state.services
+          .map((s) => s.id == serviceId ? updated : s)
+          .toList();
+      state = state.copyWith(services: services);
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
+  }
+
+  Future<void> deleteService(String workspaceId, String serviceId) async {
+    try {
+      await _api.deleteService(workspaceId, serviceId);
+      final services =
+          state.services.where((s) => s.id != serviceId).toList();
+      state = state.copyWith(services: services);
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
+  }
+
+  // ─── Personas (workspace-scoped) ────────────────────────────────────────
+
   Future<void> reloadPersonas(String workspaceId) async {
     try {
-      final personas = await _api.getPersonas();
+      final personas = await _api.getPersonas(workspaceId);
       state = state.copyWith(personas: personas);
     } catch (e) {
       state = state.copyWith(error: e.toString());
@@ -171,7 +218,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   Future<void> createPersona(
       String workspaceId, Map<String, dynamic> data) async {
     try {
-      final persona = await _api.createPersona(data);
+      final persona = await _api.createPersona(workspaceId, data);
       state = state.copyWith(personas: [...state.personas, persona]);
     } catch (e) {
       state = state.copyWith(error: e.toString());
@@ -181,7 +228,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   Future<void> updatePersona(
       String workspaceId, String personaId, Map<String, dynamic> data) async {
     try {
-      final updated = await _api.updatePersona(personaId, data);
+      final updated = await _api.updatePersona(workspaceId, personaId, data);
       final personas = state.personas
           .map((p) => p.id == personaId ? updated : p)
           .toList();
@@ -193,7 +240,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
 
   Future<void> deletePersona(String workspaceId, String personaId) async {
     try {
-      await _api.deletePersona(personaId);
+      await _api.deletePersona(workspaceId, personaId);
       final personas =
           state.personas.where((p) => p.id != personaId).toList();
       state = state.copyWith(personas: personas);
@@ -205,7 +252,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   Future<void> setPrimaryPersona(
       String workspaceId, String personaId) async {
     try {
-      await _api.setPrimaryPersona(personaId);
+      await _api.setPrimaryPersona(workspaceId, personaId);
       final personas = state.personas
           .map((p) => p.copyWith(isPrimary: p.id == personaId))
           .toList();
@@ -218,19 +265,35 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   Future<void> generatePersonas(String workspaceId) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final personas = await _api.generatePersonas();
+      final personas = await _api.generatePersonas(workspaceId);
       state = state.copyWith(personas: personas, isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
-  Future<void> deleteService(String workspaceId, String serviceId) async {
+  // ─── Logo ────────────────────────────────────────────────────────────────
+
+  Future<void> uploadLogo(
+      String workspaceId, List<int> bytes, String filename) async {
     try {
-      await _api.deleteService(serviceId);
-      final services =
-          state.services.where((s) => s.id != serviceId).toList();
-      state = state.copyWith(services: services);
+      final updated = await _api.uploadWorkspaceLogo(workspaceId, bytes, filename);
+      final workspaces =
+          state.workspaces.map((w) => w.id == workspaceId ? updated : w).toList();
+      state = state.copyWith(
+        workspaces: workspaces,
+        activeWorkspace:
+            state.activeWorkspace?.id == workspaceId ? updated : null,
+      );
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
+  }
+
+  Future<void> deleteLogo(String workspaceId) async {
+    try {
+      await _api.deleteWorkspaceLogo(workspaceId);
+      await loadWorkspaces();
     } catch (e) {
       state = state.copyWith(error: e.toString());
     }

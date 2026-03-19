@@ -14,6 +14,7 @@ import '../../widgets/common/error_snackbar.dart';
 import '../../widgets/generate/platform_selector.dart';
 import '../../widgets/generate/tone_selector.dart';
 import '../../widgets/generate/persona_selector.dart';
+import '../../widgets/generate/content_ideas.dart';
 
 class GenerateScreen extends ConsumerStatefulWidget {
   const GenerateScreen({super.key});
@@ -29,7 +30,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
   List<String> _selectedPersonaIds = [];
   String? _selectedServiceId;
   String _imageMode = ImageMode.none;
-  String _imageStylePref = 'auto'; // 'auto' | 'photo' | 'graphic'
+  String _imageStylePref = 'graphic'; // 'photo' | 'graphic'
   bool _perPlatformTones = false;
   final Map<String, String?> _platformToneMap = {};
   List<Map<String, dynamic>> _tones = [];
@@ -211,6 +212,13 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Content Ideas carousel
+              ContentIdeasWidget(
+                onInsertPrompt: (text) {
+                  setState(() => _promptCtrl.text = text);
+                },
+              ),
+
               // Prompt input
               ZupaTextField(
                 label: 'What do you want to post about?',
@@ -230,6 +238,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                     icon: const Icon(Icons.bookmarks_outlined, size: 16),
                     label: const Text('My Prompts'),
                     style: OutlinedButton.styleFrom(
+                      minimumSize: Size.zero,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       textStyle: const TextStyle(fontSize: 13),
@@ -287,7 +296,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   sub?.canUseServiceSpecificPosts == true) ...[
                 const SizedBox(height: 20),
                 DropdownButtonFormField<String?>(
-                  value: _selectedServiceId,
+                  initialValue: _selectedServiceId,
                   decoration: const InputDecoration(
                     labelText: 'Service',
                     border: OutlineInputBorder(),
@@ -359,7 +368,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   Row(
                     children: [
                       for (final pair in [
-                        ('Auto', 'auto'),
                         ('Photo', 'photo'),
                         ('Graphic', 'graphic'),
                       ])

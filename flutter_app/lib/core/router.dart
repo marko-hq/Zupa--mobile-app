@@ -24,6 +24,7 @@ import '../screens/settings/prompts_screen.dart';
 import '../screens/settings/connections_screen.dart';
 import '../screens/settings/preferences_screen.dart';
 import '../screens/settings/personas_screen.dart';
+import '../screens/dashboard/dashboard_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -56,7 +57,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLoading = authState.isLoading;
       final location = state.uri.path;
 
-      if (isLoading) return null;
+      // While loading, show login (prevents shell from flashing)
+      if (isLoading) {
+        final isAuthRoute = location.startsWith('/auth');
+        return isAuthRoute ? null : '/auth/login';
+      }
 
       final isAuthRoute = location.startsWith('/auth');
 
@@ -67,25 +72,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isAuthenticated && isAuthRoute) {
         final trialStatus = authState.user?.trialStatus;
         if (trialStatus == 'pending_review') {
-          return '/auth/trial-pending';
+          return location == '/auth/trial-pending' ? null : '/auth/trial-pending';
         }
         if (trialStatus == 'rejected') {
-          return '/auth/trial-rejected';
-        }
-        if (location == '/auth/trial-pending' ||
-            location == '/auth/trial-rejected') {
-          return null;
+          return location == '/auth/trial-rejected' ? null : '/auth/trial-rejected';
         }
         return '/generate';
       }
 
       if (isAuthenticated && !isAuthRoute) {
         final trialStatus = authState.user?.trialStatus;
-        if (trialStatus == 'pending_review' &&
-            location != '/auth/trial-pending') {
+        if (trialStatus == 'pending_review') {
           return '/auth/trial-pending';
         }
-        if (trialStatus == 'rejected' && location != '/auth/trial-rejected') {
+        if (trialStatus == 'rejected') {
           return '/auth/trial-rejected';
         }
       }
@@ -132,6 +132,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           navigationShell: navigationShell,
         ),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/dashboard',
+                builder: (context, state) => const DashboardScreen(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             navigatorKey: _shellNavigatorKey,
             routes: [

@@ -5,6 +5,12 @@ import '../core/constants.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
 import '../utils/fingerprint.dart';
+import 'workspace_provider.dart';
+import 'posts_provider.dart';
+import 'prompt_provider.dart';
+import 'preferences_provider.dart';
+import 'dashboard_provider.dart';
+import 'content_ideas_provider.dart';
 
 class AuthState {
   final User? user;
@@ -126,6 +132,14 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (_) {}
     await _storage.delete(key: kSecureStorageTokenKey);
     setApiToken(null);
+    // Clear all provider state to prevent stale data on re-login
+    ref.invalidate(workspaceProvider);
+    ref.invalidate(postsProvider);
+    ref.invalidate(generationProvider);
+    ref.invalidate(promptProvider);
+    ref.invalidate(preferencesProvider);
+    ref.invalidate(dashboardProvider);
+    ref.invalidate(contentIdeasProvider);
     state = const AuthState();
   }
 

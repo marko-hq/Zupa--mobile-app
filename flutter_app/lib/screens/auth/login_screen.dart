@@ -99,7 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const ZupaLogo(),
               const SizedBox(height: 12),
               Text(
-                'Turbocharge your social presence',
+                'Turbocharge Your Communication to Your Target Audience.',
                 style: theme.textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
@@ -197,7 +197,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextButton(
                           onPressed: () =>
                               context.push('/auth/forgot-password'),
-                          child: const Text('Forgot?',
+                          child: const Text('Forgot password?',
                               style: TextStyle(fontSize: 13)),
                         ),
                       ],

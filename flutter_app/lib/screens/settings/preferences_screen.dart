@@ -28,8 +28,8 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   }
 
   Future<void> _loadData() async {
-    await ref.read(preferencesProvider.notifier).load();
-
+    // Load both in parallel, don't let either block the UI
+    ref.read(preferencesProvider.notifier).load();
     try {
       final tones = await ApiService().getTones();
       if (mounted) setState(() => _tones = tones);
@@ -71,9 +71,23 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     final prefsState = ref.watch(preferencesProvider);
     final themeMode = ref.watch(themeNotifierProvider);
 
-    if (prefsState.isLoading && prefsState.preferences == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+    if (prefsState.error != null && prefsState.preferences == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Preferences')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(prefsState.error!, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () =>
+                    ref.read(preferencesProvider.notifier).load(),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -91,6 +105,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (prefsState.isLoading)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: LinearProgressIndicator(),
+            ),
           // Appearance
           Text('Appearance', style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
@@ -114,7 +133,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
-            value: _selectedTone,
+            initialValue: _selectedTone,
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
               contentPadding:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants.dart';
 import '../../providers/workspace_provider.dart';
@@ -63,9 +64,9 @@ class SubscriptionScreen extends ConsumerWidget {
                                   color: kWarningColor.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: Text(
+                                child: const Text(
                                   'Trial',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: kWarningColor,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 12,
@@ -172,55 +173,21 @@ class SubscriptionScreen extends ConsumerWidget {
 
                 const SizedBox(height: 24),
 
-                // Upgrade button
-                if (!sub.isPro)
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          kPrimaryColor.withValues(alpha: 0.8),
-                          kPrimaryDark,
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
+                // Change / Upgrade plan button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => launchUrl(
+                      Uri.parse('https://www.zupapost.ai/#pricing'),
+                      mode: LaunchMode.externalApplication,
                     ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Upgrade Your Plan',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Get more generations, platforms, and features',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.white70,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: () {
-                            // Payment flow — opens web for Razorpay in Phase 1
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Visit marko-agent.ai to upgrade your plan'),
-                              ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: kPrimaryColor,
-                          ),
-                          child: const Text('View Plans'),
-                        ),
-                      ],
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7C3AED),
+                      foregroundColor: Colors.white,
                     ),
+                    child: Text(sub.isPro ? 'Manage Plan' : 'Upgrade Plan'),
                   ),
+                ),
 
                 const SizedBox(height: 32),
               ],

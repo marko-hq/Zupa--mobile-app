@@ -8,7 +8,11 @@ import '../../core/constants.dart';
 /// Returns `null` if the user cancels or sign-in fails.
 /// Throws a [String] error message on unexpected failures.
 Future<String?> signInWithGoogle() async {
-  final googleSignIn = GoogleSignIn(serverClientId: kGoogleWebClientId);
+  final googleSignIn = GoogleSignIn(
+    serverClientId: kGoogleWebClientId,
+    scopes: ['email', 'profile'],
+    forceCodeForRefreshToken: true,
+  );
 
   // Sign out first to force the account-picker every time.
   await googleSignIn.signOut();

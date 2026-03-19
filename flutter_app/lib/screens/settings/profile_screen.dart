@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../services/api_service.dart';
 import '../../widgets/common/zupa_button.dart';
 import '../../widgets/common/zupa_text_field.dart';
 import '../../widgets/common/error_snackbar.dart';
@@ -140,12 +141,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ? null
                     : () async {
                         try {
-                          // Change password API call would go here
-                          showSuccessSnackbar(context, 'Password changed');
-                          _currentPwCtrl.clear();
-                          _newPwCtrl.clear();
+                          await ApiService().changePassword(
+                            currentPassword: _currentPwCtrl.text,
+                            newPassword: _newPwCtrl.text,
+                          );
+                          if (mounted) {
+                            showSuccessSnackbar(context, 'Password changed');
+                            _currentPwCtrl.clear();
+                            _newPwCtrl.clear();
+                          }
                         } catch (e) {
-                          showErrorSnackbar(context, e.toString());
+                          if (mounted) {
+                            showErrorSnackbar(context, e.toString());
+                          }
                         }
                       },
               ),

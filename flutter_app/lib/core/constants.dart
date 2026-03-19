@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-const String kApiBaseUrl = 'https://zupapost.ai/api/v1';
+const String kApiBaseUrl = 'https://www.zupapost.ai/api/v1';
 
 // Google Sign-In — replace with the Web client ID from Google Cloud Console:
 // APIs & Services → Credentials → OAuth 2.0 Client IDs → Web client (auto created by Google Service)
 const String kGoogleWebClientId =
-    'REPLACE_WITH_WEB_CLIENT_ID.apps.googleusercontent.com';
+    '1055727854094-6hpbj8hu4innr6k8v6qjhmfgg1oub5eh.apps.googleusercontent.com';
 
 const List<String> kPlatforms = [
   'instagram',

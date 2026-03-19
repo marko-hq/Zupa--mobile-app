@@ -201,7 +201,7 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
   late int _currentIndex;
   final _repaintKey = GlobalKey();
   final int _maxEditsAllowed = 3;
-  String _imageStylePref = 'auto';
+  String _imageStylePref = 'graphic';
 
   @override
   void initState() {
@@ -222,9 +222,9 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
   }
 
   Widget _buildAiLoading() {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: const Padding(
+    return const Card(
+      margin: EdgeInsets.only(bottom: 8),
+      child: Padding(
         padding: EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -346,7 +346,7 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
                             .read(generationProvider.notifier)
                             .setTextOverlay(
                               widget.platform,
-                              TextOverlay(
+                              const TextOverlay(
                                   text: 'Your text here',
                                   x: 50,
                                   y: 10,
@@ -417,7 +417,6 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   for (final pair in [
-                    ('Auto', 'auto'),
                     ('Photo', 'photo'),
                     ('Graphic', 'graphic'),
                   ])
@@ -916,7 +915,7 @@ class _ColorRow extends ConsumerWidget {
 class _StreamingBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       children: [
         SizedBox(
           width: 14,
@@ -926,7 +925,7 @@ class _StreamingBadge extends StatelessWidget {
             color: kPrimaryColor,
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Text(
           'Generating posts...',
           style: TextStyle(
@@ -962,7 +961,7 @@ class _DuplicateNotice extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Similar prompt detected — showing cached results.',
                   style: TextStyle(
                     fontSize: 13,
