@@ -8,7 +8,7 @@ import '../../providers/workspace_provider.dart';
 import '../../widgets/common/zupa_button.dart';
 import '../../widgets/common/zupa_text_field.dart';
 import '../../widgets/common/zupa_logo.dart';
-import 'google_auth_webview.dart';
+import 'google_auth.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -75,7 +75,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _handleGoogleLogin() async {
     setState(() => _error = null);
     try {
-      final code = await signInWithGoogle();
+      final code = await signInWithGoogle(context);
       if (code == null || !mounted) return;
 
       await ref.read(authProvider.notifier).loginWithGoogle(code);

@@ -42,6 +42,10 @@ class _PersonasScreenState extends ConsumerState<PersonasScreen> {
       await ref
           .read(workspaceProvider.notifier)
           .generatePersonas(widget.workspaceId);
+      // Reload to ensure UI reflects generated personas
+      await ref
+          .read(workspaceProvider.notifier)
+          .reloadPersonas(widget.workspaceId);
       if (mounted) showSuccessSnackbar(context, 'Personas generated');
     } catch (e) {
       if (mounted) showErrorSnackbar(context, e.toString());

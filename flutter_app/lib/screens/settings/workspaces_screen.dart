@@ -50,11 +50,25 @@ class _WorkspacesScreenState extends ConsumerState<WorkspacesScreen> {
       appBar: AppBar(
         title: const Text('Workspaces'),
         actions: [
-          if (state.limits?.canCreate == true)
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () => _showCreateDialog(context, ref),
-            ),
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              if (state.limits?.canCreate == true) {
+                _showCreateDialog(context, ref);
+              } else {
+                final limits = state.limits;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      limits != null
+                          ? 'You\'ve reached your limit of ${limits.maxAllowed} workspace(s) on the ${limits.tier} plan. Upgrade to create more.'
+                          : 'Upgrade your plan to create more workspaces.',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
         ],
       ),
       body: state.isLoading && state.workspaces.isEmpty

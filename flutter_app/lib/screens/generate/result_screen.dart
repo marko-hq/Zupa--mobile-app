@@ -76,8 +76,9 @@ class ResultScreen extends ConsumerWidget {
         }
 
         if (state.posts.isEmpty) {
-          return const Center(
-            child: Text('No posts generated yet'),
+          return _ErrorView(
+            error: 'No posts generated. Try modifying your prompt or tap Generate Fresh.',
+            onRetry: () => ref.read(generationProvider.notifier).forceRegenerate(),
           );
         }
 
@@ -389,7 +390,6 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
   }
 
   void _showGenerateAiDialog() {
-    final promptCtrl = TextEditingController();
     String stylePref = _imageStylePref;
 
     showDialog(
@@ -400,14 +400,9 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                controller: promptCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Image description',
-                  hintText: 'A professional photo of…',
-                  border: OutlineInputBorder(),
-                ),
+              Text(
+                'An image will be automatically generated based on your post content.',
+                style: Theme.of(ctx).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
               Text('Style',
@@ -448,10 +443,16 @@ class _ImageSectionState extends ConsumerState<_ImageSection> {
             ),
             ElevatedButton(
               onPressed: () {
-                final prompt = promptCtrl.text.trim();
-                if (prompt.isEmpty) return;
                 Navigator.pop(ctx);
                 setState(() => _imageStylePref = stylePref);
+                // Auto-generate using post content — no manual description needed
+                final genState = ref.read(generationProvider);
+                final post = genState.posts
+                    .where((p) => p.platform == widget.platform)
+                    .firstOrNull;
+                final prompt = post != null && post.variations.isNotEmpty
+                    ? post.variations.first.content
+                    : 'Generate an image';
                 ref
                     .read(generationProvider.notifier)
                     .generateAIImageForPlatform(

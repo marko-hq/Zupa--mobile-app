@@ -139,9 +139,10 @@ class _ContentIdeasWidgetState extends ConsumerState<ContentIdeasWidget> {
         // Ideas carousel
         if (state.ideas.isNotEmpty && !state.isLoading)
           SizedBox(
-            height: 190,
+            height: 200,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
               itemCount: state.ideas.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
@@ -154,7 +155,10 @@ class _ContentIdeasWidgetState extends ConsumerState<ContentIdeasWidget> {
                 );
               },
             ),
-          ),
+          )
+        else if (!state.isLoading && state.ideas.isEmpty && state.error == null)
+          // Show nothing — the early return handles this
+          const SizedBox.shrink(),
 
         const SizedBox(height: 16),
       ],
@@ -270,14 +274,13 @@ class _IdeaCard extends StatelessWidget {
           const SizedBox(height: 6),
 
           // Description
-          Expanded(
-            child: Text(
-              idea.description,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: kTextMuted),
-            ),
+          Text(
+            idea.description,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: kTextMuted),
           ),
+          const Spacer(),
 
           // Tags
           if (idea.tags.isNotEmpty) ...[

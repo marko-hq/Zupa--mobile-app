@@ -170,6 +170,26 @@ class _WorkspaceDetailScreenState
       if (result['brand_voice'] != null) {
         updateData['brand_voice'] = result['brand_voice'];
       }
+
+      // Visual Brand DNA fields from research
+      final brandColors = result['brand_colors'] as List<dynamic>?;
+      if (brandColors != null && brandColors.isNotEmpty) {
+        updateData['brand_colors'] = brandColors.cast<String>();
+        updateData['primary_color'] = brandColors.first;
+      }
+      if (result['visual_style'] != null) {
+        updateData['visual_style'] = result['visual_style'];
+      }
+      if (result['visual_mood'] != null) {
+        updateData['visual_mood'] = result['visual_mood'];
+      }
+      if (result['photography_style'] != null) {
+        updateData['photography_style'] = result['photography_style'];
+      }
+      if (result['logo_description'] != null) {
+        updateData['logo_description'] = result['logo_description'];
+      }
+
       if (updateData.isNotEmpty) {
         await ApiService().updateWorkspace(widget.workspaceId, updateData);
       }

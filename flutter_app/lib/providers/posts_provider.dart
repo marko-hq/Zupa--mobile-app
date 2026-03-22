@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/post.dart';
 import '../models/generate.dart';
+import '../providers/workspace_provider.dart';
 import '../services/api_service.dart';
 import '../services/sse_service.dart';
 
@@ -230,6 +231,12 @@ class GenerationNotifier extends Notifier<GenerationState> {
           );
         },
         onDuplicate: (posts, images) {
+          if (posts.isEmpty) {
+            // Cached data was empty (previous generation failed) —
+            // auto force-regenerate instead of showing empty state
+            forceRegenerate();
+            return;
+          }
           final indices = <String, int>{};
           for (final post in posts) {
             indices[post.platform] = 0;
@@ -250,6 +257,15 @@ class GenerationNotifier extends Notifier<GenerationState> {
             principlesUsed: principles,
           );
           _pushToHistory(completedState);
+
+          // Auto-save generation session to backend (fire-and-forget)
+          // This feeds dashboard stats and generation history
+          _saveGenerationSession(request, completedState);
+
+          // Auto-trigger AI image generation if imageMode is ai_generate
+          if (request.imageMode == ImageMode.aiGenerate) {
+            _autoGenerateAIImages(request);
+          }
         },
         onError: (error) {
           state = state.copyWith(isStreaming: false, error: error);
@@ -325,6 +341,7 @@ class GenerationNotifier extends Notifier<GenerationState> {
   Future<void> generateAIImageForPlatform(
     String platform,
     String prompt, {
+    String? postContent,
     String? serviceId,
     String? stylePreference,
   }) async {
@@ -333,12 +350,15 @@ class GenerationNotifier extends Notifier<GenerationState> {
       aiImageError: {...state.aiImageError, platform: null},
     );
     try {
-      final post =
-          state.posts.where((p) => p.platform == platform).firstOrNull;
-      final idx = state.selectedVariationIndices[platform] ?? 0;
-      final postContent = (post != null && post.variations.isNotEmpty)
-          ? post.variations[idx.clamp(0, post.variations.length - 1)].content
-          : null;
+      // Use provided postContent, or derive from current state
+      if (postContent == null) {
+        final post =
+            state.posts.where((p) => p.platform == platform).firstOrNull;
+        final idx = state.selectedVariationIndices[platform] ?? 0;
+        postContent = (post != null && post.variations.isNotEmpty)
+            ? post.variations[idx.clamp(0, post.variations.length - 1)].content
+            : null;
+      }
 
       final result = await _api.generateAiImage(
         platform: platform,
@@ -426,6 +446,65 @@ class GenerationNotifier extends Notifier<GenerationState> {
       state = state.copyWith(
         aiImageLoading: {...state.aiImageLoading, platform: false},
         aiImageError: {...state.aiImageError, platform: e.toString()},
+      );
+    }
+  }
+
+  /// Auto-save generation session to backend history.
+  /// This is what populates dashboard stats (platform breakdown, total posts, etc.)
+  void _saveGenerationSession(
+      GenerateRequest request, GenerationState completedState) {
+    final workspace = ref.read(activeWorkspaceProvider);
+    if (workspace == null) return;
+
+    // Build generated_data in the format the backend expects
+    final generatedData = <String, dynamic>{};
+    for (final post in completedState.posts) {
+      generatedData[post.platform] = {
+        'variants': post.variations.map((v) => v.content).toList(),
+        'hashtags': post.variations.map((v) => v.hashtags).toList(),
+        'hookTypes':
+            post.variations.map((v) => v.hookType).toList(),
+        'principlesUsed': post.principlesUsed,
+        'explanation': post.explanation,
+      };
+    }
+
+    final platformTones = <String, String?>{};
+    if (request.platformTones != null) {
+      for (final pt in request.platformTones!) {
+        platformTones[pt.platform] = pt.tone;
+      }
+    }
+
+    _api.saveGenerationSession(workspace.id, {
+      'prompt_text': request.text,
+      'platforms': request.platforms,
+      'platform_tones': platformTones,
+      if (request.serviceId != null) 'service_ids': [request.serviceId],
+      if (request.personaIds != null) 'persona_ids': request.personaIds,
+      'include_images': request.imageMode != ImageMode.none,
+      'force_regenerate': request.forceRegenerate,
+      'generated_data': generatedData,
+      if (completedState.principlesUsed.isNotEmpty)
+        'shared_principles': completedState.principlesUsed,
+    }); // fire-and-forget
+  }
+
+  /// Auto-generate AI images for all platforms after generation completes.
+  /// Mirrors the web app behavior: uses post content for context, no manual prompt.
+  void _autoGenerateAIImages(GenerateRequest request) {
+    for (final post in state.posts) {
+      final idx = state.selectedVariationIndices[post.platform] ?? 0;
+      final postContent = post.variations.isNotEmpty
+          ? post.variations[idx.clamp(0, post.variations.length - 1)].content
+          : null;
+      generateAIImageForPlatform(
+        post.platform,
+        request.text,
+        postContent: postContent,
+        serviceId: request.serviceId,
+        stylePreference: request.imageStylePreference,
       );
     }
   }

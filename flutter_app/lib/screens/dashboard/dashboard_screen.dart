@@ -383,10 +383,18 @@ class _PlatformBreakdown extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
+          Text(
+            'Based on saved posts',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: kTextMuted,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 12),
           if (sorted.isEmpty)
             Text(
-              'No posts yet.',
+              'No saved posts yet. Save posts from the Generate screen to see your platform breakdown.',
               style: theme.textTheme.bodySmall?.copyWith(color: kTextMuted),
             )
           else

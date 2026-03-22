@@ -108,6 +108,11 @@ class ContentIdeasNotifier extends Notifier<ContentIdeasState> {
       } else if (msg.contains('timed out') || msg.contains('timeout')) {
         // Timeout likely means ideas are being generated — poll
         _startPolling();
+      } else if (msg.contains('FormatException') ||
+          msg.contains('delimiter') ||
+          msg.contains('Unexpected character')) {
+        // JSON parsing error from malformed backend response — retry silently
+        _startPolling();
       } else {
         state = state.copyWith(isLoading: false, error: msg);
       }

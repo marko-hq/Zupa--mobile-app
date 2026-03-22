@@ -228,6 +228,15 @@ class ApiService {
     }
   }
 
+  Future<String> getGoogleAuthUrl() async {
+    try {
+      final res = await _dio.get('/auth/google/url');
+      return (res.data as Map<String, dynamic>)['authorization_url'] as String;
+    } on DioException catch (e) {
+      throw _extractError(e);
+    }
+  }
+
   Future<Map<String, dynamic>> googleCallback(String code) async {
     try {
       final res =
@@ -692,10 +701,21 @@ class ApiService {
     }
   }
 
-  Future<List<WorkspacePersona>> generatePersonas(String workspaceId) async {
+  Future<List<WorkspacePersona>> generatePersonas(
+    String workspaceId, {
+    int count = 2,
+    bool replaceExisting = true,
+    String? companyContext,
+  }) async {
     try {
-      final res =
-          await _dio.post('/workspaces/$workspaceId/personas/generate');
+      final res = await _dio.post(
+        '/workspaces/$workspaceId/personas/generate',
+        data: {
+          'count': count,
+          'replace_existing': replaceExisting,
+          if (companyContext != null) 'company_context': companyContext,
+        },
+      );
       final data = res.data as Map<String, dynamic>;
       return (data['personas'] as List<dynamic>)
           .map((e) => WorkspacePersona.fromJson(e as Map<String, dynamic>))
@@ -781,6 +801,25 @@ class ApiService {
       return res.data as Map<String, dynamic>;
     } on DioException catch (e) {
       throw _extractError(e);
+    }
+  }
+
+  // ─── Generation History ─────────────────────────────────────────────────
+
+  /// Auto-save a generation session to backend history (fire-and-forget).
+  /// This feeds dashboard stats and generation history.
+  Future<Map<String, dynamic>?> saveGenerationSession(
+    String workspaceId,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final res = await _dio.post(
+        '/history/workspaces/$workspaceId/sessions',
+        data: data,
+      );
+      return res.data as Map<String, dynamic>;
+    } on DioException {
+      return null; // Non-critical — don't throw
     }
   }
 

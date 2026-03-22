@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:http/http.dart' as http;
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/constants.dart';
 import '../models/generate.dart';
@@ -46,6 +49,41 @@ class SseService {
     _activeClient = null;
   }
 
+  /// Start Android foreground service to keep process alive when backgrounded.
+  Future<void> _startForegroundTask() async {
+    if (kIsWeb) return;
+    try {
+      FlutterForegroundTask.init(
+        androidNotificationOptions: AndroidNotificationOptions(
+          channelId: 'zupa_generation',
+          channelName: 'Post Generation',
+          channelDescription: 'Keeps post generation alive in background',
+          channelImportance: NotificationChannelImportance.LOW,
+          priority: NotificationPriority.LOW,
+        ),
+        iosNotificationOptions: const IOSNotificationOptions(),
+        foregroundTaskOptions: ForegroundTaskOptions(
+          eventAction: ForegroundTaskEventAction.nothing(),
+          autoRunOnBoot: false,
+          autoRunOnMyPackageReplaced: false,
+          allowWakeLock: true,
+          allowWifiLock: true,
+        ),
+      );
+      await FlutterForegroundTask.startService(
+        notificationTitle: 'Generating posts...',
+        notificationText: 'ZUPA is crafting your posts. Please wait.',
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _stopForegroundTask() async {
+    if (kIsWeb) return;
+    try {
+      await FlutterForegroundTask.stopService();
+    } catch (_) {}
+  }
+
   Future<void> generate({
     required GenerateRequest request,
     required SseCallbacks callbacks,
@@ -54,12 +92,19 @@ class SseService {
 
     final client = http.Client();
     _activeClient = client;
+    bool completeCalled = false;
 
     final token = getApiToken();
     if (token == null) {
       callbacks.onError?.call('Not authenticated');
       return;
     }
+
+    // Keep screen awake + start foreground service
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+    await _startForegroundTask();
 
     try {
       final httpRequest = http.Request(
@@ -80,6 +125,12 @@ class SseService {
           final data = jsonDecode(body) as Map<String, dynamic>;
           if (data['detail'] is String) {
             errorMsg = data['detail'] as String;
+          } else if (data['detail'] is List) {
+            final messages = (data['detail'] as List)
+                .map((e) =>
+                    e is Map ? (e['msg'] ?? e.toString()) : e.toString())
+                .join('; ');
+            errorMsg = messages;
           }
         } catch (_) {}
         callbacks.onError?.call(errorMsg);
@@ -87,8 +138,7 @@ class SseService {
       }
 
       String buffer = '';
-      await for (final chunk
-          in response.stream.transform(utf8.decoder)) {
+      await for (final chunk in response.stream.transform(utf8.decoder)) {
         if (_activeClient == null) break; // cancelled
 
         buffer += chunk;
@@ -97,24 +147,41 @@ class SseService {
 
         for (final part in parts) {
           if (part.trim().isEmpty) continue;
-          _dispatchEvent(part, callbacks);
+          final wasComplete = _dispatchEvent(part, callbacks);
+          if (wasComplete) completeCalled = true;
         }
       }
-    } on http.ClientException catch (e) {
-      // Client was closed (cancel) — not an error
+
+      // Process remaining buffer
+      if (buffer.trim().isNotEmpty) {
+        final wasComplete = _dispatchEvent(buffer, callbacks);
+        if (wasComplete) completeCalled = true;
+      }
+    } on http.ClientException {
+      // Client was closed (cancel) or connection dropped
       if (_activeClient != null) {
-        callbacks.onError?.call(e.message);
+        callbacks.onError?.call('Connection closed while receiving data');
       }
     } catch (e) {
       if (_activeClient != null) {
         callbacks.onError?.call(e.toString());
       }
     } finally {
+      // If stream ended without a 'complete' event but we got posts,
+      // synthesize a complete so the UI doesn't get stuck
+      if (!completeCalled && _activeClient != null) {
+        callbacks.onComplete?.call({}, []);
+      }
       _activeClient = null;
+      try {
+        await WakelockPlus.disable();
+      } catch (_) {}
+      await _stopForegroundTask();
     }
   }
 
-  void _dispatchEvent(String rawEvent, SseCallbacks callbacks) {
+  /// Returns true if the event was a 'complete' event.
+  bool _dispatchEvent(String rawEvent, SseCallbacks callbacks) {
     String? eventType;
     final dataLines = <String>[];
 
@@ -126,14 +193,14 @@ class SseService {
       }
     }
 
-    if (eventType == null || dataLines.isEmpty) return;
+    if (eventType == null || dataLines.isEmpty) return false;
 
     final rawData = dataLines.join('\n');
     Map<String, dynamic> data;
     try {
       data = jsonDecode(rawData) as Map<String, dynamic>;
     } catch (_) {
-      return;
+      return false;
     }
 
     switch (eventType) {
@@ -150,11 +217,13 @@ class SseService {
 
       case 'images':
         final images = (data['images'] as List<dynamic>?)
-                ?.map((e) => UnifiedImage.fromJson(e as Map<String, dynamic>))
+                ?.map(
+                    (e) => UnifiedImage.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             [];
         final recs = <String, int>{};
-        final rawRecs = data['platform_recommendations'] as Map<String, dynamic>?;
+        final rawRecs =
+            data['platform_recommendations'] as Map<String, dynamic>?;
         rawRecs?.forEach((k, v) => recs[k] = v as int);
         callbacks.onImages?.call(images, recs);
 
@@ -167,7 +236,8 @@ class SseService {
                 .toList() ??
             [];
         final images = (cachedData?['images'] as List<dynamic>?)
-            ?.map((e) => UnifiedImage.fromJson(e as Map<String, dynamic>))
+            ?.map(
+                (e) => UnifiedImage.fromJson(e as Map<String, dynamic>))
             .toList();
         callbacks.onDuplicate?.call(posts, images);
 
@@ -180,10 +250,12 @@ class SseService {
                 .toList() ??
             [];
         callbacks.onComplete?.call(analysis, principles);
+        return true;
 
       case 'error':
         final msg = data['message'] as String? ?? 'Unknown error';
         callbacks.onError?.call(msg);
     }
+    return false;
   }
 }

@@ -46,8 +46,17 @@ dependencies:
   # SVG rendering
   flutter_svg: ^2.0.10
 
-  # Native Google Sign-In
-  google_sign_in: ^6.2.1
+  # WebView for OAuth flows (mobile)
+  webview_flutter: ^4.10.0
+
+  # Keep screen awake during generation
+  wakelock_plus: ^1.2.8
+
+  # Foreground service to keep generation alive when app is backgrounded
+  flutter_foreground_task: ^8.11.0
+
+  # Web platform interop
+  web: ^1.1.0
 
   # Icons
   cupertino_icons: ^1.0.8
